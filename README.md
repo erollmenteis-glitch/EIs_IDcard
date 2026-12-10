@@ -239,3 +239,13 @@ Admins have a **Users** tab:
 - **Send password reset:** emails the person a link to set a new password.
 - You can't change your own role or remove yourself, so there is always at least one admin.
 - **Add an existing account:** for an account already in Firebase Authentication, use its UID.
+
+## App colours
+
+**Settings → App colours** sets the colours of the app itself (top bar, buttons, tabs, sign-in page):
+
+- **Follow logo colours** (default): the main colour and accent are taken from the school logo automatically. The main colour is darkened if needed so white text on it stays readable.
+- **Choose my own:** pick a main and accent colour.
+- **Classic blue:** the original look.
+
+**Use logo colours on cards too** copies the logo's colours into the student and parent card colours (then click *Save settings*). The sign-in page remembers the last school name, logo and colours on each computer.

@@ -12,7 +12,8 @@
   <!-- ============ LOGIN ============ -->
   <section id="view-login" class="login hidden">
     <form id="login-form" class="login-box">
-      <h1>ID Card System</h1>
+      <img id="login-logo" class="login-logo hidden" alt="" />
+      <h1 id="login-title">ID Card System</h1>
       <p class="muted">Student &amp; parent cards for HiTi card printers</p>
       <div id="config-warning" class="alert hidden">
         Firebase is not configured yet. Edit <code>public/js/firebase-config.js</code> (see README).
@@ -28,7 +29,7 @@
   <!-- ============ APP ============ -->
   <div id="view-app" class="hidden">
     <header class="topbar no-print">
-      <div class="brand"><span id="brand-name">ID Card System</span></div>
+      <div class="brand"><img id="brand-logo" class="brand-logo hidden" alt="" /><span id="brand-name">ID Card System</span></div>
       <nav id="nav">
         <button data-tab="students" class="active">Students</button>
         <button data-tab="parents">Parents</button>
@@ -202,6 +203,23 @@
             <label>Website / email <input name="website" /></label>
             <label>Logo <input type="file" id="logo-file" accept="image/*" /></label>
             <img id="logo-preview" class="logo-preview hidden" alt="logo" />
+          </fieldset>
+          <fieldset class="theme-settings">
+            <legend>App colours</legend>
+            <label>Theme
+              <select name="themeMode">
+                <option value="logo">Follow logo colours</option>
+                <option value="custom">Choose my own</option>
+                <option value="classic">Classic blue</option>
+              </select>
+            </label>
+            <div class="theme-custom">
+              <label>Main colour <input type="color" name="themePrimary" /></label>
+              <label>Accent colour <input type="color" name="themeAccent" /></label>
+            </div>
+            <div class="theme-swatches"><span id="theme-sw-primary"></span><span id="theme-sw-accent"></span>
+              <small class="muted" id="theme-note"></small></div>
+            <button type="button" class="btn small" id="btn-theme-cards">Use logo colours on cards too</button>
           </fieldset>
           <fieldset class="dept-settings">
             <legend>Departments</legend>

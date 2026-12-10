@@ -11,6 +11,8 @@ import { SPEC, readTable, prepareImport, exportRecords, downloadTemplate } from 
 import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
 import { initDesigner, fileToDataUrl } from "./designer.js";
 import { studies, studentColor, findDept } from "./departments.js";
+import { applyCachedTheme, themeFromSettings, paletteFromImage } from "./theme.js";
+applyCachedTheme();
 import { SHAPES, shapeOf, adjStyle, cleanAdj, elementRadius } from "./photoshape.js";
 import { openCrop } from "./crop.js";
 
@@ -29,6 +31,9 @@ const DEFAULT_SETTINGS = {
   website: "",
   logoUrl: "",
   orientation: "portrait",
+  themeMode: "logo",
+  themePrimary: "#1d4ed8",
+  themeAccent: "#f59e0b",
   studentColor: "#1d4ed8",
   parentColor: "#b45309",
   academicYear: "2026-2027",
@@ -143,7 +148,7 @@ async function loadAll() {
   } catch (err) {
     toast("Could not load data: " + err.message, true);
   }
-  $("#brand-name").textContent = state.settings.schoolName;
+  applyBranding(state.settings);
   renderStudents();
   renderParents();
   renderQueue();
@@ -1200,6 +1205,51 @@ for (const p of ["student", "parent"]) {
   document.querySelector(`[data-adj-reset="${p}"]`).addEventListener("click", () => setAdj(p, null));
 }
 
+/* ============================ theme ============================ */
+function applyBranding(s) {
+  $("#brand-name").textContent = s.schoolName || "ID Card System";
+  for (const id of ["#brand-logo", "#login-logo"]) {
+    $(id).src = s.logoUrl || "";
+    $(id).classList.toggle("hidden", !s.logoUrl);
+  }
+  $("#login-title").textContent = s.schoolName || "ID Card System";
+  try { localStorage.setItem("idcard-brand", JSON.stringify({ name: s.schoolName || "", logo: s.logoUrl || "" })); } catch {}
+  themeFromSettings(s).then(showThemeSwatches);
+}
+// Sign-in page: show the last known school name and logo.
+try {
+  const b = JSON.parse(localStorage.getItem("idcard-brand") || "null");
+  if (b?.name) $("#login-title").textContent = b.name;
+  if (b?.logo) { $("#login-logo").src = b.logo; $("#login-logo").classList.remove("hidden"); }
+} catch {}
+
+function showThemeSwatches() {
+  const cs = getComputedStyle(document.documentElement);
+  const p = cs.getPropertyValue("--primary").trim(), a = cs.getPropertyValue("--accent").trim();
+  $("#theme-sw-primary").style.background = p;
+  $("#theme-sw-accent").style.background = a;
+  const mode = $("#settings-form").elements.themeMode?.value;
+  $("#theme-note").textContent = mode === "logo" && !state.settings.logoUrl ? "Upload a logo to use its colours." : `${p} / ${a}`;
+  $(".theme-custom").classList.toggle("hidden", mode !== "custom");
+}
+function previewTheme() {
+  const s = readSettingsForm();
+  themeFromSettings(s).then(showThemeSwatches);
+}
+$("#settings-form").addEventListener("change", (e) => {
+  if (["themeMode", "themePrimary", "themeAccent"].includes(e.target.name)) previewTheme();
+});
+$("#btn-theme-cards").addEventListener("click", async () => {
+  if (!state.settings.logoUrl) return toast("Upload a logo first.", true);
+  const pal = await paletteFromImage(state.settings.logoUrl).catch(() => null);
+  if (!pal) return toast("Could not find colours in the logo.", true);
+  const f = $("#settings-form").elements;
+  f.studentColor.value = pal.primary;
+  f.parentColor.value = pal.accent;
+  renderSettingsPreview();
+  toast("Card colours set from the logo. Click Save settings to keep them.");
+});
+
 function fillSettingsForm() {
   deptDraft = (state.settings.departments || []).map((d) => ({ ...d }));
   renderDeptRows();
@@ -1210,6 +1260,7 @@ function fillSettingsForm() {
   lp.classList.toggle("hidden", !state.settings.logoUrl);
   const admin = state.role === "admin";
   for (const el of f.elements) el.disabled = !admin;
+  showThemeSwatches();
 }
 
 function readSettingsForm() {
@@ -1243,6 +1294,7 @@ $("#logo-file").addEventListener("change", async (e) => {
     $("#logo-preview").src = state.settings.logoUrl;
     $("#logo-preview").classList.remove("hidden");
     renderSettingsPreview();
+    previewTheme();
     toast("Logo uploaded. Click Save settings to keep it.");
   } catch (err) {
     toast("Logo upload failed: " + err.message, true);
@@ -1255,7 +1307,7 @@ $("#settings-form").addEventListener("submit", async (e) => {
   try {
     await setDoc(doc(db, "settings", "school"), { ...data, updatedAt: serverTimestamp() });
     state.settings = data;
-    $("#brand-name").textContent = data.schoolName;
+    applyBranding(data);
     renderStudents(); renderParents();
     toast("Settings saved.");
   } catch (err) {
