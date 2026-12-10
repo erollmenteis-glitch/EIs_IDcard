@@ -1,4 +1,4 @@
-import { plateLines } from "./vehicles.js";
+import { cardPlates } from "./vehicles.js";
 // Custom card templates made in the Designer.
 //
 // A template is stored in Firestore at templates/{type}_{side}_{orientation}:
@@ -77,8 +77,8 @@ export function buildVars(type, rec, s, children = []) {
   } else {
     Object.assign(v, {
       parentId: rec.parentId, relationship: rec.relationship, phone: rec.phone,
-      transport: rec.transport, plateNumber: plateLines(rec).join(" • "), transportPlate: plateLines(rec).join(" • "),
-      plates: plateLines(rec).join("\n"),
+      transport: rec.transport, plateNumber: cardPlates(rec).join(" • "), transportPlate: cardPlates(rec).join(" • "),
+      plates: cardPlates(rec).join("\n"),
       childrenNames: children.map((c) => c.fullName).join(", "),
       backText: s.parentBackText || "Please present this card when picking up your child. Report lost cards to the school office immediately.",
       id: rec.parentId,

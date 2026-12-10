@@ -1,4 +1,4 @@
-import { plateLines } from "./vehicles.js";
+import { cardPlates } from "./vehicles.js";
 import { shapeOf, adjStyle } from "./photoshape.js";
 import { studies, studySummary, studentColor } from "./departments.js";
 
@@ -110,7 +110,7 @@ export function parentFront(p, s) {
         ${row("ID", p.parentId)}
         ${row("Relation", p.relationship)}
         ${row("Phone", p.phone)}
-        ${rowLines("Plate", plateLines(p))}
+        ${rowLines("Plate", cardPlates(p))}
         ${row("Valid", fmtDate(p.validUntil || s.defaultValidUntil))}
       </div>
       <div class="card-qr">${qrSvg(p.parentId)}</div>
@@ -144,7 +144,7 @@ export function parentPairFront(pair, s) {
       <div class="pp-name">${esc(p.fullName)}</div>
       ${p.fullNameLocal ? `<div class="pp-local">${esc(p.fullNameLocal)}</div>` : ""}
     </div>`;
-  const plates = [...new Set([f, m].flatMap(plateLines))];
+  const plates = cardPlates(f, m);
   return shell(s, "parent", "front", `
     ${header(s, "PARENT CARD")}
     <div class="card-body pair-body">
@@ -164,7 +164,7 @@ export function parentPairFront(pair, s) {
 /* ---------------- Family (pickup) card: one student + all their parents ---------------- */
 
 /** All plates on one line: "ភ្នំពេញ 2CE-8833 • ប.មានជ័យ 2A-9366" */
-export const transportText = (p) => plateLines(p).join(" • ");
+export const transportText = (p) => cardPlates(p).join(" • ");
 
 export function familyFront(st, s) {
   return shell(s, "family", "front", `
@@ -189,7 +189,7 @@ export function guardianList(parents, s, max = 4) {
       ${photo(p.photoUrl, "child-photo", s.parentPhotoShape, p.photoAdj)}
       <div><b>${esc(p.fullName)}</b>${p.relationship ? ` <span>(${esc(p.relationship)})</span>` : ""}
         ${p.phone ? `<br><span>☎ ${esc(p.phone)}</span>` : ""}
-        ${plateLines(p).map((x) => `<br><span>🚗 ${esc(x)}</span>`).join("")}</div>
+        ${cardPlates(p).map((x) => `<br><span>🚗 ${esc(x)}</span>`).join("")}</div>
     </div>`).join("");
 }
 

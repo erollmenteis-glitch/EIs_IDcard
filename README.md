@@ -265,7 +265,7 @@ Admins have a **Users** tab:
 A parent can have several vehicles, each with a **type** (Car, Motorbike, …), a **province** and a **plate number**, e.g. ភ្នំពេញ 2CE-8833.
 
 - **Edit dialog:** *Vehicles / plate numbers* → **+ Add vehicle**. Pasting a list into a plate box (one plate per line, e.g. copied from a message) fills one row per plate; a heading such as "ស្លាកលេខឡាន:" and leading dashes are ignored, and plates are tidied (`2D- 8880` → `2D-8880`).
-- **Cards:** every plate is listed under *Plate*. On a card shared by two parents, both parents' plates are listed.
+- **Cards:** the first 3 plates are listed under *Plate* (the Parents list, search and exports keep all of them). On a card shared by two parents, parent 1's plates come first, then parent 2's, up to 3 in total.
 - **Import / export:** the *Plate Number* column holds all plates, one per line or separated by `;` (`ភ្នំពេញ 2CE-8833; ប.មានជ័យ 2A-9366`). *Transportation* holds one type for all, or one per plate (`Car; Motorbike`).
 - **Search:** typing a plate finds the parent, with or without spaces and dashes (`2a9366`).
 - **Designer:** `{plates}` lists the plates one per line; `{vehicles}` / `{transportPlate}` put them on one line.

@@ -68,3 +68,7 @@ export function legacyFields(vs) {
     transport: [...new Set(vs.map((v) => v.type).filter(Boolean))].join(", "),
   };
 }
+
+/** Cards show at most this many plates (the Parents list and exports keep them all). */
+export const CARD_PLATES = 3;
+export const cardPlates = (...people) => [...new Set(people.flatMap((p) => plateLines(p)))].slice(0, CARD_PLATES);
