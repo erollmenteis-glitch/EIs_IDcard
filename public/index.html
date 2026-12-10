@@ -51,6 +51,7 @@
           <button class="btn" id="btn-student-import">⬆ Import</button>
           <button class="btn" id="btn-student-export">⬇ Export</button>
           <button class="btn" id="btn-student-queue">Add selected to print queue</button>
+          <button class="btn" id="btn-family-queue" title="Family pickup card: the student with all linked parents">+ Family cards</button>
           <button class="btn primary" id="btn-student-add">+ New student</button>
         </div>
         <table class="grid">
@@ -76,7 +77,7 @@
         <table class="grid">
           <thead><tr>
             <th><input type="checkbox" id="parent-check-all" /></th>
-            <th>Photo</th><th>Parent ID</th><th>Name</th><th>Relationship</th><th>Phone</th><th>Children</th><th>Printed</th><th></th>
+            <th>Photo</th><th>Parent ID</th><th>Name</th><th>Relationship</th><th>Phone / Transport</th><th>Children</th><th>Printed</th><th></th>
           </tr></thead>
           <tbody id="parent-rows"></tbody>
         </table>
@@ -116,6 +117,8 @@
               <button data-kind="student_back">Student back</button>
               <button data-kind="parent_front">Parent front</button>
               <button data-kind="parent_back">Parent back</button>
+              <button data-kind="family_front">Family front</button>
+              <button data-kind="family_back">Family back</button>
             </div>
             <p class="muted small">Orientation: <span id="d-orient"></span></p>
             <label class="check strong"><input type="checkbox" id="d-enabled" /> Use this design when printing</label>
@@ -130,6 +133,7 @@
               <button class="btn small" data-add="rect">Box / line</button>
               <button class="btn small" data-add="image">Image</button>
               <button class="btn small" data-add="children">Children list</button>
+              <button class="btn small" data-add="parents">Parents list</button>
             </div>
             <div class="row"><select id="d-field"></select><button class="btn small" data-add="field">Add field</button></div>
 
@@ -339,6 +343,9 @@
       </label>
       <label>Phone 1 <input name="phone" /></label>
       <label>Phone 2 <input name="phone2" /></label>
+      <label>Transportation <input name="transport" list="transport-options" placeholder="Car, Motorbike…" /></label>
+      <datalist id="transport-options"><option>Car</option><option>Motorbike</option><option>Tuk-tuk</option><option>Bicycle</option><option>Walking</option><option>School bus</option><option>Van</option></datalist>
+      <label>Plate number <input name="plateNumber" placeholder="2A-1234" /></label>
       <label>Valid until <input type="date" name="validUntil" /></label>
       <label class="wide">Children (students this person can pick up)
         <input type="search" id="parent-child-search" placeholder="Type to search students…" />

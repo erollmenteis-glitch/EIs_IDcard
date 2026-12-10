@@ -43,10 +43,12 @@ export const SPEC = {
       { key: "photoSrc", header: "Photo", photoLink: true, aliases: PHOTO_ALIASES },
       { key: "phone", header: "Phone 1", phone: true, aliases: ["phone", "phone1", "mobile", "phonenumber", "tel"] },
       { key: "phone2", header: "Phone 2", phone: true, aliases: ["phone2", "secondphone", "otherphone"] },
+      { key: "transport", header: "Transportation", aliases: ["transport", "transporttype", "transportationtype", "vehicle", "vehicletype"] },
+      { key: "plateNumber", header: "Plate Number", aliases: ["plate", "plateno", "platenumber", "licenseplate", "carplate", "vehicleplate", "numberplate"] },
       { key: "studentIds", header: "Student Ids", list: true, aliases: ["studentids", "children", "childrenids", "students", "studentid"] },
       { key: "validUntil", header: "Valid Until", date: true, aliases: ["expiry", "expires", "expirydate"] },
     ],
-    example: ["PR_000001", "សុខ វណ្ណា", "SOK VANNA", "Father", "https://example.com/photos/PR000001.jpg", "012 345 678", "", "PP_EIS000001; PP_EIS000002", "2027-07-31"],
+    example: ["PR_000001", "សុខ វណ្ណា", "SOK VANNA", "Father", "https://example.com/photos/PR000001.jpg", "012 345 678", "", "Car", "2A-1234", "PP_EIS000001; PP_EIS000002", "2027-07-31"],
   },
 };
 // Read-only columns added to exports (ignored on import).
@@ -266,6 +268,7 @@ export function downloadTemplate(type, format) {
       : f.dept ? "Program (department) name or short label from Settings"
       : f.photoLink ? "Web link (https://…) to the photo. Downloaded during import. Google Drive files must be shared as 'Anyone with the link'."
       : f.key === "enrollmentStatus" ? "Rows with status Withdrawn are skipped"
+      : f.key === "transport" ? "Car, Motorbike, Tuk-tuk, Bicycle, Walking, School bus, … (any text)"
       : f.phone ? "A leading 0 removed by Excel is added back" : "",
   ])];
   download(writeXlsx([

@@ -104,6 +104,7 @@ export function parentFront(p, s) {
         ${row("ID", p.parentId)}
         ${row("Relation", p.relationship)}
         ${row("Phone", p.phone)}
+        ${row("Transport", transportText(p))}
         ${row("Valid", fmtDate(p.validUntil || s.defaultValidUntil))}
       </div>
       <div class="card-qr">${qrSvg(p.parentId)}</div>
@@ -123,6 +124,48 @@ export function parentBack(p, s, children = []) {
     <p class="back-note">${esc(s.parentBackText || "Please present this card when picking up your child. Report lost cards to the school office immediately.")}</p>
     <div class="back-sign"><div class="sign-line">${esc(s.signatory || "Principal")}</div></div>
     <div class="back-foot">${esc([s.address, s.phone].filter(Boolean).join(" • "))}</div>`);
+}
+
+/* ---------------- Family (pickup) card: one student + all their parents ---------------- */
+
+/** "Car • 2A-1234" */
+export const transportText = (p) => [p.transport, p.plateNumber].filter(Boolean).join(" • ");
+
+export function familyFront(st, s) {
+  return shell(s, "family", "front", `
+    ${header(s, "FAMILY PICKUP CARD")}
+    <div class="card-body">
+      ${photo(st.photoUrl, "card-photo", s.studentPhotoShape, st.photoAdj)}
+      <div class="card-info">
+        <div class="card-name">${esc(st.fullName)}</div>
+        ${st.fullNameLocal ? `<div class="card-name-local">${esc(st.fullNameLocal)}</div>` : ""}
+        ${row("ID", st.studentId)}
+        ${studies(st, s).map((x) => row(x.label, x.gradeClass)).join("")}
+        ${row("Valid", fmtDate(st.validUntil || s.defaultValidUntil))}
+      </div>
+      <div class="card-qr">${qrSvg(st.studentId)}</div>
+    </div>
+    <div class="card-foot">${esc(s.academicYear || "")}</div>`, s.parentColor);
+}
+
+export function guardianList(parents, s, max = 4) {
+  return parents.slice(0, max).map((p) => `
+    <div class="child guardian">
+      ${photo(p.photoUrl, "child-photo", s.parentPhotoShape, p.photoAdj)}
+      <div><b>${esc(p.fullName)}</b>${p.relationship ? ` <span>(${esc(p.relationship)})</span>` : ""}
+        ${p.phone ? `<br><span>☎ ${esc(p.phone)}</span>` : ""}
+        ${transportText(p) ? `<br><span>${esc(transportText(p))}</span>` : ""}</div>
+    </div>`).join("");
+}
+
+export function familyBack(st, s, parents = []) {
+  const list = guardianList(parents, s);
+  return shell(s, "family", "back", `
+    <div class="back-title">Authorized to pick up ${esc(st.fullName || "")}</div>
+    <div class="children guardians">${list || '<p class="back-note">No parents linked to this student.</p>'}</div>
+    <p class="back-note">${esc(s.parentBackText || "Please present this card when picking up your child. Report lost cards to the school office immediately.")}</p>
+    <div class="back-sign"><div class="sign-line">${esc(s.signatory || "Principal")}</div></div>
+    <div class="back-foot">${esc([s.address, s.phone].filter(Boolean).join(" • "))}</div>`, s.parentColor);
 }
 
 /* ---------------- Page geometry ---------------- */

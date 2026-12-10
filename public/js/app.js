@@ -4,7 +4,7 @@ import {
   collection, doc, getDoc, getDocs, setDoc, deleteDoc,
   query, orderBy, limit, serverTimestamp, writeBatch,
 } from "./firebase.js";
-import { esc, fmtDate, studentFront, studentBack, parentFront, parentBack, pageSize } from "./cards.js";
+import { esc, fmtDate, studentFront, studentBack, parentFront, parentBack, familyFront, familyBack, transportText, pageSize } from "./cards.js";
 import { SPEC, readTable, prepareImport, exportRecords, downloadTemplate } from "./importexport.js";
 import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
 import { initDesigner, fileToDataUrl } from "./designer.js";
@@ -205,6 +205,7 @@ function renderStudents() {
       <td class="actions">
         <button class="btn small" data-act="preview">Preview</button>
         <button class="btn small" data-act="queue">+ Queue</button>
+        <button class="btn small" data-act="family" title="Family pickup card (student + all linked parents)">Family</button>
         <button class="btn small" data-act="edit">Edit</button>
         <button class="btn small danger" data-act="delete">Delete</button>
       </td>
@@ -226,6 +227,7 @@ $("#student-rows").addEventListener("click", async (e) => {
     case "edit": return openStudent(st);
     case "queue": addToQueue("student", [id]); return;
     case "preview": return showPreview("student", st);
+    case "family": return showPreview("family", st);
     case "delete":
       if (!confirm(`Delete student ${st.fullName}?`)) return;
       await deleteDoc(doc(db, "students", id));
@@ -238,6 +240,13 @@ $("#student-rows").addEventListener("click", async (e) => {
 });
 
 $("#btn-student-add").addEventListener("click", () => openStudent(null));
+$("#btn-family-queue").addEventListener("click", () => {
+  const ids = $$("#student-rows tr").filter((tr) => tr.querySelector(".row-check").checked).map((tr) => tr.dataset.id);
+  if (!ids.length) return toast("Select students first.", true);
+  const none = ids.filter((id) => !parentsOf(studentById(id)).length).length;
+  addToQueue("family", ids);
+  if (none) toast(`${none} of the selected students have no linked parents yet: their family card back will be empty.`, true);
+});
 $("#btn-student-queue").addEventListener("click", () => {
   const ids = $$("#student-rows tr").filter((tr) => tr.querySelector(".row-check").checked).map((tr) => tr.dataset.id);
   if (!ids.length) return toast("Select students first.", true);
@@ -307,7 +316,7 @@ function filteredParents() {
   return state.parents.filter((p) => {
     if (!q) return true;
     const kids = (p.studentIds || []).map((id) => studentById(id)?.fullName || "").join(" ");
-    return [p.parentId, p.fullName, p.fullNameLocal, p.phone, p.relationship, kids].join(" ").toLowerCase().includes(q);
+    return [p.parentId, p.fullName, p.fullNameLocal, p.phone, p.relationship, p.transport, p.plateNumber, kids].join(" ").toLowerCase().includes(q);
   });
 }
 
@@ -321,7 +330,7 @@ function renderParents() {
       <td>${esc(p.parentId)}</td>
       <td><b>${esc(p.fullName)}</b>${p.fullNameLocal ? `<br><span class="muted">${esc(p.fullNameLocal)}</span>` : ""}</td>
       <td>${esc(p.relationship)}</td>
-      <td>${esc(p.phone)}</td>
+      <td>${esc(p.phone)}${transportText(p) ? `<br><span class="muted small">🚗 ${esc(transportText(p))}</span>` : ""}</td>
       <td>${(p.studentIds || []).map((id) => esc(studentById(id)?.fullName || id)).join("<br>")}</td>
       <td>${p.printCount ? `<span class="tag">${p.printCount}×</span>` : `<span class="tag no">no</span>`}</td>
       <td class="actions">
@@ -486,8 +495,9 @@ async function ensurePhotos(type, recs) {
 
 // Load every photo the given cards need (parents' cards also show their children).
 async function ensureCardPhotos(items) {
-  const students = items.filter((q) => q.type === "student").map((q) => q.rec);
+  const students = items.filter((q) => q.type === "student" || q.type === "family").map((q) => q.rec);
   const parents = items.filter((q) => q.type === "parent").map((q) => q.rec);
+  for (const q of items) if (q.type === "family") parents.push(...parentsOf(q.rec));
   for (const p of parents) for (const sid of p.studentIds || []) students.push(studentById(sid));
   await Promise.all([ensurePhotos("student", students), ensurePhotos("parent", parents)]);
 }
@@ -813,14 +823,19 @@ $("#dlg-export").addEventListener("close", () => {
 });
 
 /* ============================ preview ============================ */
+// Parents linked to a student (for the family card).
+const parentsOf = (st) => state.parents.filter((p) => (p.studentIds || []).includes(st._id));
+
 function cardSides(type, rec, s = state.settings, sampleKids = null) {
   const kids = type === "parent" ? sampleKids || (rec.studentIds || []).map(studentById).filter(Boolean) : [];
-  const builtIn = type === "student"
-    ? [studentFront(rec, s), studentBack(rec, s)]
+  const parents = type === "family" ? parentsOf(rec) : [];
+  const builtIn = type === "student" ? [studentFront(rec, s), studentBack(rec, s)]
+    : type === "family" ? [familyFront(rec, s), familyBack(rec, s, parents)]
     : [parentFront(rec, s), parentBack(rec, s, kids)];
   const ctx = {
-    vars: buildVars(type, rec, s, kids), photoUrl: rec.photoUrl, photoAdj: rec.photoAdj, logoUrl: s.logoUrl, children: kids,
-    color: type === "parent" ? s.parentColor : studentColor(rec, s),
+    vars: buildVars(type, rec, s, type === "family" ? parents : kids), photoUrl: rec.photoUrl, photoAdj: rec.photoAdj, logoUrl: s.logoUrl,
+    children: kids, parents,
+    color: type === "student" ? studentColor(rec, s) : s.parentColor,
     settings: s,
   };
   return ["front", "back"].map((side, i) => {
@@ -854,7 +869,7 @@ function removeFromQueue(type, id) {
   saveQueue();
 }
 const resolveQueue = () => state.queue.map((q) => ({
-  ...q, rec: (q.type === "student" ? state.students : state.parents).find((r) => r._id === q.id),
+  ...q, rec: (q.type === "parent" ? state.parents : state.students).find((r) => r._id === q.id),
 })).filter((q) => q.rec);
 
 async function renderQueue() {
@@ -897,10 +912,17 @@ $("#btn-print").addEventListener("click", async () => {
   try {
     const batch = writeBatch(db);
     for (const q of items) {
-      const col = q.type === "student" ? "students" : "parents";
-      const printCount = (q.rec.printCount || 0) + copies;
-      batch.update(doc(db, col, q.id), { printCount, lastPrintedAt: serverTimestamp() });
-      q.rec.printCount = printCount;
+      const col = q.type === "parent" ? "parents" : "students";
+      if (q.type === "family") {
+        // Family cards are counted separately from the student's own ID card.
+        const familyPrintCount = (q.rec.familyPrintCount || 0) + copies;
+        batch.update(doc(db, col, q.id), { familyPrintCount, familyLastPrintedAt: serverTimestamp() });
+        q.rec.familyPrintCount = familyPrintCount;
+      } else {
+        const printCount = (q.rec.printCount || 0) + copies;
+        batch.update(doc(db, col, q.id), { printCount, lastPrintedAt: serverTimestamp() });
+        q.rec.printCount = printCount;
+      }
       batch.set(doc(collection(db, "printLogs")), {
         type: q.type,
         refId: q.id,

@@ -203,6 +203,15 @@ Cards use a bundled copy of Noto Sans Khmer (`public/vendor/fonts`, SIL Open Fon
 Templates and exports use the school's student-list layout:
 
 - **Students:** Student Id, Student Name (Khmer), Student EnName, Program 1, Grade 1, Program 2, Grade 2, Photo, Phone 1, Phone 2, Enrollment status. These are followed by the system's extra columns: Class 1, Class 2, Gender, Date of Birth, Blood Type, Valid Until.
-- **Parents:** Parent Id, Parent Name, Parent EnName, Relationship, Photo, Phone 1, Phone 2, Student Ids, Valid Until.
+- **Parents:** Parent Id, Parent Name, Parent EnName, Relationship, Photo, Phone 1, Phone 2, Transportation, Plate Number, Student Ids, Valid Until.
 
 **Photo** is a web link. It is downloaded on import, and exported again for photos that were imported from a link. Files in the older layout (Full Name, Department, Grade, …) still import.
+
+## Parent transport and family pickup cards
+
+- Parents have **Transportation** (Car, Motorbike, Tuk-tuk, … or any text) and **Plate number**. Both are shown on the parent card and in the Parents list, and are included in import/export.
+- **Family pickup card**: one card per student. The front shows the student; the back lists every parent linked to that student (up to 4), with photo, relationship, phone, transport and plate.
+  - Preview it with **Family** on a student's row.
+  - To print, select students and click **+ Family cards**, which adds them to the print queue.
+  - Family card prints are counted separately from the student's ID card.
+  - In the Designer, use **Family front / Family back** and the **Parents list** element.

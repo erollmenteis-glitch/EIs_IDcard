@@ -8,11 +8,11 @@
 // Text may contain {placeholders} that are filled from the record and settings.
 
 import { shapeOf, adjStyle, elementRadius } from "./photoshape.js";
-import { esc, fmtDate, qrSvg, CARD_W, CARD_H } from "./cards.js";
+import { esc, fmtDate, qrSvg, CARD_W, CARD_H, guardianList } from "./cards.js";
 import { studies, studySummary } from "./departments.js";
 
 export const KINDS = [
-  ["student", "front"], ["student", "back"], ["parent", "front"], ["parent", "back"],
+  ["student", "front"], ["student", "back"], ["parent", "front"], ["parent", "back"], ["family", "front"], ["family", "back"],
 ];
 export const tplKey = (type, side, orientation) => `${type}_${side}_${orientation === "landscape" ? "landscape" : "portrait"}`;
 export const cardSize = (orientation) => orientation === "landscape" ? { w: CARD_W, h: CARD_H } : { w: CARD_H, h: CARD_W };
@@ -22,7 +22,8 @@ export const PLACEHOLDERS = {
     "department", "departmentLocal", "grade", "className", "gradeClass",
     "department2", "department2Local", "grade2", "className2", "gradeClass2",
     "gender", "dob", "bloodType", "emergencyPhone", "phone2", "validUntil"],
-  parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "phone2", "validUntil", "childrenNames"],
+  parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "phone2", "transport", "plateNumber", "transportPlate", "validUntil", "childrenNames"],
+  get family() { return [...this.student, "parentNames"]; },
   common: ["schoolName", "schoolNameLocal", "address", "schoolPhone", "website", "contact", "academicYear", "signatory", "backText"],
 };
 
@@ -59,7 +60,7 @@ export function buildVars(type, rec, s, children = []) {
     fullName: rec.fullName, fullNameLocal: rec.fullNameLocal, phone2: rec.phone2,
     validUntil: fmtDate(rec.validUntil || s.defaultValidUntil),
   };
-  if (type === "student") {
+  if (type === "student" || type === "family") {
     Object.assign(v, {
       studentId: rec.studentId,
       ...studyVars(rec, s),
@@ -70,9 +71,17 @@ export function buildVars(type, rec, s, children = []) {
   } else {
     Object.assign(v, {
       parentId: rec.parentId, relationship: rec.relationship, phone: rec.phone,
+      transport: rec.transport, plateNumber: rec.plateNumber, transportPlate: [rec.transport, rec.plateNumber].filter(Boolean).join(" • "),
       childrenNames: children.map((c) => c.fullName).join(", "),
       backText: s.parentBackText || "Please present this card when picking up your child. Report lost cards to the school office immediately.",
       id: rec.parentId,
+    });
+  }
+  if (type === "family") {
+    // On a family card `children` holds the student's parents.
+    Object.assign(v, {
+      parentNames: children.map((p) => p.fullName).join(", "),
+      backText: s.parentBackText || "Please present this card when picking up your child. Report lost cards to the school office immediately.",
     });
   }
   return v;
@@ -160,6 +169,12 @@ function renderElement(e, ctx, editing) {
       const value = fill(e.value || "{id}", ctx.vars) || "";
       return `<div ${attrs} style="${boxStyle(e)}">${value ? qrSvg(value) : (editing ? '<div class="el-placeholder">QR</div>' : "")}</div>`;
     }
+    case "parents": {
+      const ps = ctx.parents || [];
+      const cols = +e.columns || 1;
+      const list = guardianList(ps, ctx.settings || {}, +e.max || 4);
+      return `<div ${attrs} style="${boxStyle(e)};font-size:${+e.fontSize || 6}pt;color:${e.color || "#111"};grid-template-columns:repeat(${cols},1fr)">${list || (editing ? '<div class="el-placeholder">PARENTS LIST</div>' : "")}</div>`;
+    }
     case "children": {
       const kids = ctx.children || [];
       const cols = +e.columns || 1;
@@ -210,12 +225,14 @@ const El = (type, x, y, w, h, st = {}) => ({ id: newId(), type, x, y, w, h, ...s
 
 /** A starting layout that looks like the built-in design. */
 export function defaultTemplate(type, side, orientation, s) {
-  const c = type === "parent" ? s.parentColor || "#b45309" : s.studentColor || "#1d4ed8";
+  const c = type === "student" ? s.studentColor || "#1d4ed8" : s.parentColor || "#b45309";
   const white = { color: "#ffffff" };
-  const label = type === "parent" ? "PARENT / GUARDIAN" : "STUDENT ID CARD";
+  const label = { parent: "PARENT / GUARDIAN", family: "FAMILY PICKUP CARD" }[type] || "STUDENT ID CARD";
   const rows = type === "parent"
-    ? ["ID: {parentId}", "Relation: {relationship}", "Phone: {phone}", "Valid: {validUntil}"]
+    ? ["ID: {parentId}", "Relation: {relationship}", "Phone: {phone}", "Transport: {transportPlate}", "Valid: {validUntil}"]
     : ["ID: {studentId}", "{study1}", "{study2}", "Valid: {validUntil}"];
+  const listEl = type === "family" ? "parents" : "children";
+  const listTitle = type === "family" ? "AUTHORIZED TO PICK UP {fullName}" : "AUTHORIZED TO PICK UP";
   const photoSt = { borderColor: c, borderWidth: 0.4, radius: 1.2, fill: "#eef2f7" };
   let els;
 
@@ -255,8 +272,8 @@ export function defaultTemplate(type, side, orientation, s) {
     } else {
       els = [
         R(0, 0, W, 7, c),
-        T(0, 0, W, 7, "AUTHORIZED TO PICK UP", { ...white, fontSize: 7, bold: true, align: "center" }),
-        El("children", 3, 9, 79.6, 24, { columns: 2, max: 4, fontSize: 6 }),
+        T(1, 0, W - 2, 7, listTitle, { ...white, fontSize: 7, bold: true, align: "center", fit: true }),
+        El(listEl, 3, 9, 79.6, 24, { columns: 2, max: 4, fontSize: 6 }),
         T(3, 33.5, 79.6, 7, "{backText}", { fontSize: 5.8, valign: "top" }),
         R(55, 44, 27, 0.25, "#333333"),
         T(55, 44.4, 27, 3, "{signatory}", { fontSize: 5.5, align: "center" }),
@@ -300,8 +317,8 @@ export function defaultTemplate(type, side, orientation, s) {
     } else {
       els = [
         R(0, 0, W, 8, c),
-        T(0, 0, W, 8, "AUTHORIZED TO PICK UP", { ...white, fontSize: 7, bold: true, align: "center" }),
-        El("children", 3, 10, 48, 46, { columns: 1, max: 4, fontSize: 6 }),
+        T(1, 0, W - 2, 8, listTitle, { ...white, fontSize: 7, bold: true, align: "center", fit: true }),
+        El(listEl, 3, 10, 48, 46, { columns: 1, max: 4, fontSize: 6 }),
         T(3, 57, 48, 12, "{backText}", { fontSize: 5.8, valign: "top" }),
         R(26, 72, 25, 0.25, "#333333"),
         T(26, 72.4, 25, 3, "{signatory}", { fontSize: 5.5, align: "center" }),

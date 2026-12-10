@@ -161,3 +161,9 @@
   font-size: 5pt; color: #8a94a3;
 }
 #d-stage .el-placeholder { background: repeating-linear-gradient(45deg, #f1f4f8 0 1mm, #e6ebf2 1mm 2mm); }
+
+/* family card: parents list */
+.guardians .child { align-items: flex-start; }
+.guardians .child-photo { width: 9mm; height: 11.25mm; }
+.guardians .child-photo.shape-square, .guardians .child-photo.shape-rounded, .guardians .child-photo.shape-circle { width: 10mm; height: 10mm; }
+.card-custom .el-parents { display: grid; gap: 1.2mm; align-content: start; }

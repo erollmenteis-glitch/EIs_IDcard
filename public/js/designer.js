@@ -14,6 +14,11 @@ const SAMPLE = {
   student: { studentId: "S-0001", fullName: "Sample Student", fullNameLocal: "", department: "", grade: "Grade 5", className: "A", department2: "", grade2: "Level 3", className2: "B", gender: "Female", dob: "2016-04-12", bloodType: "O+", emergencyPhone: "012 345 678" },
   parent: { parentId: "P-0001", fullName: "Sample Parent", relationship: "Mother", phone: "012 345 678", studentIds: [] },
 };
+SAMPLE.family = SAMPLE.student;
+const SAMPLE_PARENTS = [
+  { fullName: "Sample Mother", relationship: "Mother", phone: "012 345 678", transport: "Car", plateNumber: "2A-1234" },
+  { fullName: "Sample Father", relationship: "Father", phone: "098 765 432", transport: "Motorbike", plateNumber: "1B-5678" },
+];
 const SAMPLE_CHILD = { studentId: "S-0001", fullName: "Sample Student", grade: "Grade 5", className: "A" };
 
 // The sample student studies in the first two configured departments.
@@ -31,8 +36,9 @@ const ADDERS = {
   rect: () => ({ type: "rect", w: 30, h: 6, fill: "#1d4ed8" }),
   image: () => ({ type: "image", w: 20, h: 10, src: "", objectFit: "contain" }),
   children: () => ({ type: "children", w: 48, h: 30, columns: 1, max: 4, fontSize: 6, color: "#111111" }),
+  parents: () => ({ type: "parents", w: 48, h: 30, columns: 1, max: 4, fontSize: 6, color: "#111111" }),
 };
-const TYPE_NAMES = { text: "Text", photo: "Photo", logo: "Logo", qr: "QR code", rect: "Box / line", image: "Image", children: "Children list" };
+const TYPE_NAMES = { text: "Text", photo: "Photo", logo: "Logo", qr: "QR code", rect: "Box / line", image: "Image", children: "Children list", parents: "Parents list" };
 
 export function initDesigner(api) {
   // api: { state, saveTemplate(key, tpl), toast(msg, err) }
@@ -61,7 +67,7 @@ export function initDesigner(api) {
   }
 
   function fillSamples() {
-    const list = d.type === "student" ? st().students : st().parents;
+    const list = d.type === "parent" ? st().parents : st().students;
     const cur = $("#d-sample").value;
     $("#d-sample").innerHTML = `<option value="">Sample data</option>` +
       list.slice(0, 200).map((r) => `<option value="${esc(r._id)}">${esc(r.fullName)} (${esc(r.studentId || r.parentId)})</option>`).join("");
@@ -75,7 +81,7 @@ export function initDesigner(api) {
 
   async function loadSampleAndRender() {
     const id = $("#d-sample").value;
-    const rec = (d.type === "student" ? st().students : st().parents).find((r) => r._id === id);
+    const rec = (d.type === "parent" ? st().parents : st().students).find((r) => r._id === id);
     if (rec && api.loadPhotos) await api.loadPhotos(d.type, rec);
     render();
   }
@@ -83,16 +89,21 @@ export function initDesigner(api) {
   function context() {
     const s = st().settings;
     const id = $("#d-sample").value;
-    const list = d.type === "student" ? st().students : st().parents;
+    const list = d.type === "parent" ? st().parents : st().students;
     const rec = list.find((r) => r._id === id) || SAMPLE[d.type];
-    let children = [];
+    let children = [], parents = [];
+    if (d.type === "family") {
+      parents = rec === SAMPLE.family ? [] : st().parents.filter((p) => (p.studentIds || []).includes(rec._id));
+      if (!parents.length) parents = SAMPLE_PARENTS;
+    }
     if (d.type === "parent") {
       children = (rec.studentIds || []).map((sid) => st().students.find((x) => x._id === sid)).filter(Boolean);
       if (!children.length) children = [SAMPLE_CHILD, { ...SAMPLE_CHILD, fullName: "Second Child", studentId: "S-0002" }];
     }
     const sample = rec === SAMPLE[d.type] ? sampleWithDepts(rec, s) : rec;
-    const color = d.type === "parent" ? s.parentColor : studentColor(sample, s);
-    return { vars: buildVars(d.type, sample, s, children), photoUrl: rec.photoUrl, photoAdj: rec.photoAdj, logoUrl: s.logoUrl, children, color, settings: s };
+    const color = d.type === "student" ? studentColor(sample, s) : s.parentColor;
+    return { vars: buildVars(d.type, sample, s, d.type === "family" ? parents : children), photoUrl: rec.photoUrl, photoAdj: rec.photoAdj,
+      logoUrl: s.logoUrl, children, parents, color, settings: s };
   }
 
   /* ---------- rendering ---------- */
@@ -148,10 +159,11 @@ export function initDesigner(api) {
     image: [["src", "Image", "upload"], ["objectFit", "Fit", ["contain", "cover"]]],
     qr: [["value", "QR content — e.g. {id}", "text"]],
     children: [["columns", "Columns", "num"], ["max", "Max children", "num"], ["fontSize", "Size (pt)", "num"], ["color", "Colour", "color"]],
+    parents: [["columns", "Columns", "num"], ["max", "Max parents", "num"], ["fontSize", "Size (pt)", "num"], ["color", "Colour", "color"]],
   };
   const groupsFor = (t) => ({
     text: ["pos", "text", "box"], rect: ["pos", "box"], photo: ["pos", "photo", "box"], logo: ["pos", "box"],
-    image: ["pos", "image", "box"], qr: ["pos", "qr", "box"], children: ["pos", "children", "box"],
+    image: ["pos", "image", "box"], qr: ["pos", "qr", "box"], children: ["pos", "children", "box"], parents: ["pos", "parents", "box"],
   }[t]);
 
   function field([key, label, kind], e) {
@@ -181,7 +193,7 @@ export function initDesigner(api) {
       return;
     }
     p.innerHTML = `<h3>${TYPE_NAMES[e.type]}</h3>` +
-      groupsFor(e.type).map((g) => `<fieldset><legend>${{ pos: "Position", text: "Text", box: "Box", photo: "Photo", image: "Image", qr: "QR code", children: "Children" }[g]}</legend>
+      groupsFor(e.type).map((g) => `<fieldset><legend>${{ pos: "Position", text: "Text", box: "Box", photo: "Photo", image: "Image", qr: "QR code", children: "Children", parents: "Parents" }[g]}</legend>
         <div class="props-grid">${F[g].map((f) => field(f, e)).join("")}</div></fieldset>`).join("") +
       `<div class="row wrap">
         <button class="btn small" data-op="front">Bring forward</button>
