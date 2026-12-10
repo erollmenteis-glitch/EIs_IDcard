@@ -9,7 +9,7 @@ export const SPEC = {
     label: "Students", idField: "studentId", collection: "students",
     fields: [
       { key: "studentId", header: "Student ID", required: true, aliases: ["id", "studentno", "studentnumber"] },
-      { key: "fullName", header: "Full Name", required: true, aliases: ["name", "studentname"] },
+      { key: "fullName", header: "Full Name", required: true, aliases: ["name", "studentname", "studentenname", "enname", "englishname", "nameen", "studentnameen"] },
       { key: "fullNameLocal", header: "Name (Second Language)", aliases: ["namelocal", "localname", "khmername", "namekh"] },
       { key: "gender", header: "Gender", aliases: ["sex"] },
       { key: "dob", header: "Date of Birth", date: true, aliases: ["birthdate", "birthday", "dateofbirth"] },
@@ -20,7 +20,7 @@ export const SPEC = {
       { key: "grade2", header: "Grade 2", aliases: ["level2"] },
       { key: "className2", header: "Class 2", aliases: ["section2", "room2"] },
       { key: "bloodType", header: "Blood Type", aliases: ["blood", "bloodgroup"] },
-      { key: "emergencyPhone", header: "Emergency Phone", aliases: ["emergency", "emergencycontact", "phone"] },
+      { key: "emergencyPhone", header: "Emergency Phone", aliases: ["emergency", "emergencycontact", "phone", "phone1", "phonenumber", "contactphone"] },
       { key: "validUntil", header: "Valid Until", date: true, aliases: ["expiry", "expires", "expirydate"] },
     ],
     example: ["S-0001", "Alex Kim", "", "Male", "2015-03-14", "Khmer Program", "Grade 5", "A", "English Program", "Level 3", "B", "O+", "012 345 678", "2027-07-31"],
@@ -128,6 +128,16 @@ export function prepareImport(type, table, ctx) {
     for (const k of [f.key, f.header, ...(f.aliases || [])]) if (!lookup.has(norm(k))) lookup.set(norm(k), f);
   }
   const colField = table.headers.map((h) => lookup.get(norm(h)) || null);
+  // Sheets with both a local-language name and an English name column
+  // ("Student Name" + "Student EnName"): English goes to Full Name, the other to the second-language name.
+  if (type === "student") {
+    const EN = new Set(["studentenname", "enname", "englishname", "nameen", "studentnameen"]);
+    const en = table.headers.findIndex((h) => EN.has(norm(h)));
+    const hasLocal = colField.some((f) => f?.key === "fullNameLocal");
+    if (en >= 0) colField.forEach((f, i) => {
+      if (i !== en && f?.key === "fullName") colField[i] = hasLocal ? null : spec.fields.find((x) => x.key === "fullNameLocal");
+    });
+  }
   // If two columns map to the same field, keep the first one.
   const seen = new Set();
   colField.forEach((f, i) => { if (f && seen.has(f.key)) colField[i] = null; else if (f) seen.add(f.key); });
