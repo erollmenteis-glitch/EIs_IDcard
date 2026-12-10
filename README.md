@@ -269,3 +269,9 @@ A parent can have several vehicles, each with a **type** (Car, Motorbike, …), 
 - **Import / export:** the *Plate Number* column holds all plates, one per line or separated by `;` (`ភ្នំពេញ 2CE-8833; ប.មានជ័យ 2A-9366`). *Transportation* holds one type for all, or one per plate (`Car; Motorbike`).
 - **Search:** typing a plate finds the parent, with or without spaces and dashes (`2a9366`).
 - **Designer:** `{plates}` lists the plates one per line; `{vehicles}` / `{transportPlate}` put them on one line.
+
+## Print history
+
+- **Printer:** choose the printer in the **Print queue** (the list comes from **Settings → Printer calibration → Card printers**, or type any name). Each computer remembers its printer. Every print records it.
+- **History tab:** search by name, card ID or note, and filter by academic year, printer and card type. The count shows how many entries and cards match.
+- **+ Add manual entry:** record a card printed outside the system (person, date and time, printer, sides, copies, note). *Count as printed* also updates the person's Printed column. Manual entries are marked "manual"; admins can delete them. Recorded prints can't be edited or deleted.

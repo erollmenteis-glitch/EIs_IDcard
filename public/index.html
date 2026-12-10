@@ -101,6 +101,8 @@
             </select>
           </label>
           <label>Copies <input type="number" id="print-copies" min="1" max="10" value="1" style="width:4rem" /></label>
+          <label>Printer <input id="print-printer" list="printer-options" placeholder="Which printer?" autocomplete="off" /></label>
+          <datalist id="printer-options"></datalist>
           <span class="spacer"></span>
           <button class="btn" id="btn-queue-clear">Clear queue</button>
           <button class="btn primary" id="btn-print">🖨 Print to HiTi</button>
@@ -177,9 +179,18 @@
 
       <!-- History -->
       <section id="tab-history" class="tab hidden">
-        <div class="toolbar"><label>Academic year <select id="history-year"><option value="">All years</option></select></label></div>
+        <div class="toolbar">
+          <input type="search" id="history-search" placeholder="Search name or card ID…" />
+          <select id="history-year"><option value="">All years</option></select>
+          <select id="history-printer"><option value="">All printers</option></select>
+          <select id="history-type"><option value="">All card types</option><option value="student">Student</option>
+            <option value="parent">Parent</option><option value="family">Family</option></select>
+          <span class="spacer"></span>
+          <span class="muted small" id="history-count"></span>
+          <button class="btn primary" id="btn-history-add">+ Add manual entry</button>
+        </div>
         <table class="grid">
-          <thead><tr><th>Date</th><th>Year</th><th>Type</th><th>Card ID</th><th>Name</th><th>Sides</th><th>Printed by</th></tr></thead>
+          <thead><tr><th>Date</th><th>Year</th><th>Type</th><th>Card ID</th><th>Name</th><th>Sides</th><th>Printer</th><th>Printed by</th><th></th></tr></thead>
           <tbody id="history-rows"></tbody>
         </table>
       </section>
@@ -232,6 +243,9 @@
             <label>Horizontal offset (mm) <input type="number" step="0.1" name="offsetX" /></label>
             <label>Vertical offset (mm) <input type="number" step="0.1" name="offsetY" /></label>
             <label>Bleed / overscale (%) <input type="number" step="0.5" min="100" max="105" name="bleed" /></label>
+            <label>Card printers (one per line)
+              <textarea name="printersText" rows="3" placeholder="HiTi CS-200e – Office&#10;HiTi CS-220e – Library"></textarea>
+              <span class="muted small">Offered in the Print queue, recorded in History with each print.</span></label>
           </fieldset>
           <fieldset class="year-settings">
             <legend>Academic years</legend>
@@ -448,6 +462,31 @@
       <div class="dialog-actions">
         <button value="cancel" class="btn">Close</button>
         <button value="import" class="btn primary" id="btn-import-run" disabled>Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-history" class="no-print">
+    <form id="history-form" method="dialog" class="form-grid">
+      <h2>Add a print by hand</h2>
+      <p class="wide muted small">For cards printed outside this system, or a print that wasn't recorded.</p>
+      <label>Card type
+        <select name="type"><option value="student">Student card</option><option value="parent">Parent card</option><option value="family">Family pickup card</option></select>
+      </label>
+      <label>Person <input name="person" list="history-people" required placeholder="Type a name or ID…" autocomplete="off" />
+        <datalist id="history-people"></datalist></label>
+      <label>Printed on <input type="datetime-local" name="when" required /></label>
+      <label>Printer <input name="printer" list="printer-options" placeholder="Which printer?" autocomplete="off" /></label>
+      <label>Sides
+        <select name="sides"><option value="both">Front + back</option><option value="front">Front only</option><option value="back">Back only</option></select>
+      </label>
+      <label>Copies <input type="number" name="copies" min="1" max="10" value="1" /></label>
+      <label class="wide">Note <input name="note" placeholder="e.g. Reprint – lost card" /></label>
+      <label class="wide check"><input type="checkbox" name="count" checked /> Count as printed (updates the person's Printed column)</label>
+      <p class="wide error" id="history-form-error"></p>
+      <div class="dialog-actions">
+        <button value="cancel" formnovalidate class="btn">Cancel</button>
+        <button value="save" class="btn primary">Add entry</button>
       </div>
     </form>
   </dialog>

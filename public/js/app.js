@@ -1,7 +1,7 @@
 import {
   configured, auth, db,
   onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
-  collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+  collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
   query, orderBy, limit, serverTimestamp, writeBatch,
 } from "./firebase.js";
 import { esc, fmtDate, studentFront, studentBack, parentFront, parentBack, parentPairFront, familyFront, familyBack, transportText, pageSize } from "./cards.js";
@@ -178,7 +178,7 @@ $("#nav").addEventListener("click", (e) => {
   $$("#nav button").forEach((x) => x.classList.toggle("active", x === b));
   $$(".tab").forEach((t) => t.classList.toggle("hidden", t.id !== "tab-" + b.dataset.tab));
   if (b.dataset.tab === "history") loadHistory();
-  if (b.dataset.tab === "print") renderQueue();
+  if (b.dataset.tab === "print") { renderQueue(); fillPrinterOptions(); }
   if (b.dataset.tab === "settings") renderSettingsPreview();
   if (b.dataset.tab === "designer") designer.open();
   if (b.dataset.tab === "users") users.open();
@@ -1095,6 +1095,7 @@ $("#btn-print").addEventListener("click", async () => {
         sides,
         copies,
         academicYear: state.settings.academicYear || "",
+        printer: currentPrinter(),
         printedBy: state.user.email,
         printedAt: serverTimestamp(),
       });
@@ -1148,26 +1149,151 @@ async function printCards(items, sides, copies) {
 }
 
 /* ============================ history ============================ */
+/* ---------- printers ---------- */
+// The printer is chosen in the Print queue and remembered on this computer.
+const PRINTER_KEY = "idcard-printer";
+function printerNames() {
+  const names = [...(state.settings.printers || [])];
+  for (const x of state.history || []) if (x.printer && !names.includes(x.printer)) names.push(x.printer);
+  const mine = localStorage.getItem(PRINTER_KEY);
+  if (mine && !names.includes(mine)) names.push(mine);
+  return names;
+}
+function fillPrinterOptions() {
+  $("#printer-options").innerHTML = printerNames().map((n) => `<option>${esc(n)}</option>`).join("");
+  const inp = $("#print-printer");
+  if (!inp.value) inp.value = localStorage.getItem(PRINTER_KEY) || (state.settings.printers || [])[0] || "";
+}
+const currentPrinter = () => $("#print-printer").value.trim();
+$("#print-printer").addEventListener("change", (e) => {
+  try { localStorage.setItem(PRINTER_KEY, e.target.value.trim()); } catch {}
+});
+
+/* ---------- history ---------- */
+const HISTORY_COLS = 9;
+function toDateValue(v) {
+  if (!v) return null;
+  if (v.toDate) return v.toDate();
+  if (v.seconds !== undefined) return new Date(v.seconds * 1000);
+  const d = new Date(v);
+  return isNaN(d) ? null : d;
+}
 async function loadHistory() {
   const tb = $("#history-rows");
-  tb.innerHTML = `<tr><td colspan="7" class="muted">Loading…</td></tr>`;
+  tb.innerHTML = `<tr><td colspan="${HISTORY_COLS}" class="muted">Loading…</td></tr>`;
   try {
-    const yr = $("#history-year").value;
-    const ys = $("#history-year");
-    ys.innerHTML = `<option value="">All years</option>` + yearsOf(state.settings).map((y) =>
-      `<option ${y.name === yr ? "selected" : ""}>${esc(y.name)}</option>`).join("");
-    const snap = await getDocs(query(collection(db, "printLogs"), orderBy("printedAt", "desc"), limit(yr ? 1000 : 300)));
-    tb.innerHTML = snap.docs.map((d) => d.data()).filter((x) => !yr || x.academicYear === yr).map((x) => {
-      const when = x.printedAt?.toDate ? x.printedAt.toDate().toLocaleString() : "";
-      return `<tr><td>${esc(when)}</td><td>${esc(x.academicYear || "")}</td><td>${esc(x.type)}</td><td>${esc(x.cardId)}</td><td>${esc(x.name)}</td>
-        <td>${esc(x.sides)}${x.copies > 1 ? ` ×${x.copies}` : ""}</td><td>${esc(x.printedBy)}</td></tr>`;
-    }).join("") || `<tr><td colspan="7" class="muted">No prints yet.</td></tr>`;
+    const snap = await getDocs(query(collection(db, "printLogs"), orderBy("printedAt", "desc"), limit(2000)));
+    state.history = snap.docs.map((d) => ({ _id: d.id, ...d.data() }))
+      .sort((a, b) => (toDateValue(b.printedAt) || 0) - (toDateValue(a.printedAt) || 0));
+    renderHistory();
   } catch (err) {
-    tb.innerHTML = `<tr><td colspan="7" class="error">${esc(err.message)}</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="${HISTORY_COLS}" class="error">${esc(err.message)}</td></tr>`;
   }
 }
+function renderHistory() {
+  const list = state.history || [];
+  // filter menus
+  const yr = $("#history-year").value, pr = $("#history-printer").value;
+  $("#history-year").innerHTML = `<option value="">All years</option>` + [...new Set([...yearsOf(state.settings).map((y) => y.name),
+    ...list.map((x) => x.academicYear).filter(Boolean)])].map((y) => `<option ${y === yr ? "selected" : ""}>${esc(y)}</option>`).join("");
+  const printers = [...new Set(list.map((x) => x.printer || ""))];
+  $("#history-printer").innerHTML = `<option value="">All printers</option>` +
+    printers.filter(Boolean).map((p) => `<option ${p === pr ? "selected" : ""}>${esc(p)}</option>`).join("") +
+    (printers.includes("") ? `<option value="__none" ${pr === "__none" ? "selected" : ""}>Printer not recorded</option>` : "");
+  const q = $("#history-search").value.trim().toLowerCase();
+  const ty = $("#history-type").value;
+  const rows = list.filter((x) =>
+    (!yr || x.academicYear === yr) &&
+    (!pr || (pr === "__none" ? !x.printer : x.printer === pr)) &&
+    (!ty || x.type === ty) &&
+    (!q || [x.name, x.cardId, x.note].join(" ").toLowerCase().includes(q)));
+  const cards = rows.reduce((n, x) => n + (+x.copies || 1), 0);
+  $("#history-count").textContent = list.length ? `${rows.length} ${rows.length === 1 ? "entry" : "entries"} • ${cards} card${cards === 1 ? "" : "s"}` : "";
+  const admin = state.role === "admin";
+  $("#history-rows").innerHTML = rows.slice(0, 500).map((x) => {
+    const when = toDateValue(x.printedAt);
+    return `<tr data-id="${esc(x._id)}"><td>${esc(when ? when.toLocaleString() : "")}</td><td>${esc(x.academicYear || "")}</td><td>${esc(x.type)}</td>
+      <td>${esc(x.cardId)}</td><td>${esc(x.name)}${x.note ? `<br><span class="muted small">${esc(x.note)}</span>` : ""}</td>
+      <td>${esc(x.sides)}${x.copies > 1 ? ` ×${x.copies}` : ""}</td><td>${esc(x.printer || "")}</td>
+      <td>${esc(x.printedBy)}${x.manual ? ` <span class="tag old" title="Added by hand">manual</span>` : ""}</td>
+      <td class="actions">${admin && x.manual ? `<button class="btn small danger" data-hdel="${esc(x._id)}">Delete</button>` : ""}</td></tr>`;
+  }).join("") || `<tr><td colspan="${HISTORY_COLS}" class="muted">${list.length ? "No entries match." : "No prints yet."}</td></tr>`;
+  if (rows.length > 500) $("#history-rows").insertAdjacentHTML("beforeend",
+    `<tr><td colspan="${HISTORY_COLS}" class="muted">Showing the first 500. Narrow the search to see more.</td></tr>`);
+}
+for (const id of ["#history-year", "#history-printer", "#history-type"]) $(id).addEventListener("change", renderHistory);
+$("#history-search").addEventListener("input", renderHistory);
+$("#history-rows").addEventListener("click", async (e) => {
+  const id = e.target.dataset.hdel;
+  if (!id || !confirm("Delete this manual history entry? (The person's print count is not changed.)")) return;
+  try {
+    await deleteDoc(doc(db, "printLogs", id));
+    state.history = state.history.filter((x) => x._id !== id);
+    renderHistory();
+    toast("Entry deleted.");
+  } catch (err) { toast("Delete failed: " + err.message, true); }
+});
 
-$("#history-year").addEventListener("change", loadHistory);
+/* ---------- manual history entry ---------- */
+const peopleFor = (type) => (type === "parent" ? state.parents : state.students);
+const personLabel = (r, type) => `${type === "parent" ? r.parentId : r.studentId} — ${r.fullName}`;
+function fillHistoryPeople() {
+  const f = $("#history-form");
+  $("#history-people").innerHTML = peopleFor(f.type.value).map((r) => `<option value="${esc(personLabel(r, f.type.value))}"></option>`).join("");
+}
+$("#btn-history-add").addEventListener("click", () => {
+  const f = $("#history-form");
+  f.reset();
+  const now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  f.when.value = now.toISOString().slice(0, 16);
+  f.printer.value = localStorage.getItem(PRINTER_KEY) || (state.settings.printers || [])[0] || "";
+  $("#history-form-error").textContent = "";
+  fillPrinterOptions();
+  fillHistoryPeople();
+  $("#dlg-history").returnValue = "";
+  $("#dlg-history").showModal();
+});
+$("#history-form").type.addEventListener("change", () => { $("#history-form").person.value = ""; fillHistoryPeople(); });
+$("#history-form").addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "save") return;
+  e.preventDefault();
+  const f = $("#history-form");
+  const type = f.type.value;
+  const text = f.person.value.trim();
+  const id = text.split(" — ")[0].trim().toLowerCase();
+  const rec = peopleFor(type).find((r) => [r._id, r.studentId, r.parentId].some((v) => String(v ?? "").toLowerCase() === id))
+    || peopleFor(type).find((r) => String(r.fullName || "").toLowerCase() === text.toLowerCase());
+  if (!rec) { $("#history-form-error").textContent = "Pick a person from the list."; return; }
+  const when = new Date(f.when.value);
+  if (isNaN(when)) { $("#history-form-error").textContent = "Enter the date and time."; return; }
+  const copies = Math.max(1, Math.min(10, +f.copies.value || 1));
+  const year = yearForDate(yearsOf(state.settings), when)?.name || state.settings.academicYear || "";
+  const entry = {
+    type, refId: rec._id, cardId: rec.studentId || rec.parentId, name: rec.fullName,
+    sides: f.sides.value, copies, printer: f.printer.value.trim(), academicYear: year,
+    note: f.note.value.trim(), manual: true,
+    printedBy: state.user.email, printedAt: when, addedAt: serverTimestamp(),
+  };
+  try {
+    const ref = await addDoc(collection(db, "printLogs"), entry);
+    if (f.count.checked) {
+      const col = type === "parent" ? "parents" : "students";
+      const upd = type === "family"
+        ? { familyPrintCount: (rec.familyPrintCount || 0) + copies, familyLastPrintedAt: when, familyLastPrintedYear: year }
+        : { printCount: (rec.printCount || 0) + copies, lastPrintedAt: when, lastPrintedYear: year };
+      await updateDoc(doc(db, col, rec._id), upd);
+      Object.assign(rec, upd);
+      renderStudents(); renderParents();
+    }
+    state.history = [{ _id: ref?.id || String(Date.now()), ...entry }, ...(state.history || [])]
+      .sort((a, b) => (toDateValue(b.printedAt) || 0) - (toDateValue(a.printedAt) || 0));
+    $("#dlg-history").close("saved");
+    renderHistory();
+    toast("History entry added.");
+  } catch (err) {
+    $("#history-form-error").textContent = "Could not add: " + err.message;
+  }
+});
 
 /* ============================ settings ============================ */
 /* ---------- academic years editor (Settings) ---------- */
@@ -1413,6 +1539,7 @@ function fillSettingsForm() {
   renderYearRows();
   const f = $("#settings-form");
   for (const el of f.elements) if (el.name && !el.name.startsWith("__")) el.value = state.settings[el.name] ?? "";
+  f.printersText.value = (state.settings.printers || []).join("\n");
   const lp = $("#logo-preview");
   lp.src = state.settings.logoUrl || "";
   lp.classList.toggle("hidden", !state.settings.logoUrl);
@@ -1428,6 +1555,8 @@ function readSettingsForm() {
     .map((d) => ({ name: String(d.name || "").trim(), short: String(d.short || "").trim(), nameLocal: String(d.nameLocal || "").trim(), color: d.color || "" }))
     .filter((d) => d.name);
   delete data.__curYear;
+  data.printers = [...new Set(String(data.printersText || "").split("\n").map((x) => x.trim()).filter(Boolean))];
+  delete data.printersText;
   data.academicYears = yearDraft.filter((y) => y.name).map(({ name, start, end, validUntil }) =>
     ({ name, start: start || "", end: end || "", validUntil: validUntil || end || "" }));
   data.currentYear = yearCurrent;
