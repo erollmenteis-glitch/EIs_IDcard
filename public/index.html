@@ -287,7 +287,10 @@
         <label>Class / Section <input name="className2" /></label>
       </fieldset>
       <label>Blood type <input name="bloodType" /></label>
-      <label>Emergency phone <input name="emergencyPhone" /></label>
+      <label>Phone 1 (emergency) <input name="emergencyPhone" /></label>
+      <label>Phone 2 <input name="phone2" /></label>
+      <label>Enrollment status <input name="enrollmentStatus" list="status-options" placeholder="Active" /></label>
+      <datalist id="status-options"><option>Active</option><option>Withdrawn</option></datalist>
       <label>Valid until <input type="date" name="validUntil" /></label>
       <div class="dialog-actions">
         <button value="cancel" formnovalidate class="btn">Cancel</button>
@@ -334,7 +337,8 @@
       <label>Relationship
         <select name="relationship"><option>Father</option><option>Mother</option><option>Guardian</option><option>Driver</option><option>Other</option></select>
       </label>
-      <label>Phone <input name="phone" /></label>
+      <label>Phone 1 <input name="phone" /></label>
+      <label>Phone 2 <input name="phone2" /></label>
       <label>Valid until <input type="date" name="validUntil" /></label>
       <label class="wide">Children (students this person can pick up)
         <input type="search" id="parent-child-search" placeholder="Type to search students…" />

@@ -4,39 +4,49 @@ import { readXlsx, writeXlsx } from "./xlsx.js";
 
 // Column definitions. `aliases` are extra header names accepted on import
 // (case, spaces, underscores and dashes are ignored).
+const PHOTO_ALIASES = ["photo", "photourl", "photolink", "image", "imageurl", "imagelink", "picture", "pictureurl", "img"];
+// The column layout (and order) follows the school's student list export:
+// Student Id, Student Name (Khmer), Student EnName, Program 1, Grade 1, Program 2, Grade 2,
+// Photo (web link), Phone 1, Phone 2, Enrollment status — then this system's extra columns.
 export const SPEC = {
   student: {
     label: "Students", idField: "studentId", collection: "students",
     fields: [
-      { key: "studentId", header: "Student ID", required: true, aliases: ["id", "studentno", "studentnumber"] },
-      { key: "fullName", header: "Full Name", required: true, aliases: ["name", "studentname", "studentenname", "enname", "englishname", "nameen", "studentnameen"] },
-      { key: "fullNameLocal", header: "Name (Second Language)", aliases: ["namelocal", "localname", "khmername", "namekh"] },
+      { key: "studentId", header: "Student Id", required: true, aliases: ["id", "studentid", "studentno", "studentnumber"] },
+      { key: "fullNameLocal", header: "Student Name", aliases: ["namesecondlanguage", "namelocal", "localname", "khmername", "namekh", "studentnamekh"] },
+      { key: "fullName", header: "Student EnName", required: true, aliases: ["fullname", "name", "studentenname", "enname", "englishname", "nameen", "studentnameen"] },
+      { key: "department", header: "Program 1", dept: true, aliases: ["department", "dept", "department1", "dept1", "program", "programme", "program1", "programme1"] },
+      { key: "grade", header: "Grade 1", aliases: ["grade", "level", "year", "grade1", "level1"] },
+      { key: "department2", header: "Program 2", dept: true, aliases: ["department2", "dept2", "seconddepartment", "program2", "programme2"] },
+      { key: "grade2", header: "Grade 2", aliases: ["grade2", "level2"] },
+      { key: "photoSrc", header: "Photo", photoLink: true, aliases: PHOTO_ALIASES },
+      { key: "emergencyPhone", header: "Phone 1", phone: true, aliases: ["emergencyphone", "emergency", "emergencycontact", "phone", "phone1", "phonenumber", "contactphone"] },
+      { key: "phone2", header: "Phone 2", phone: true, aliases: ["phone2", "secondphone", "otherphone"] },
+      { key: "enrollmentStatus", header: "Enrollment status", aliases: ["status", "enrollmentstatus", "enrolmentstatus", "studentstatus"] },
+      { key: "className", header: "Class 1", aliases: ["class", "section", "classname", "room", "class1", "section1"] },
+      { key: "className2", header: "Class 2", aliases: ["class2", "section2", "room2"] },
       { key: "gender", header: "Gender", aliases: ["sex"] },
       { key: "dob", header: "Date of Birth", date: true, aliases: ["birthdate", "birthday", "dateofbirth"] },
-      { key: "department", header: "Department", dept: true, aliases: ["dept", "department1", "dept1", "program", "programme", "program1"] },
-      { key: "grade", header: "Grade", aliases: ["level", "year", "grade1", "level1"] },
-      { key: "className", header: "Class", aliases: ["section", "classname", "room", "class1", "section1"] },
-      { key: "department2", header: "Department 2", dept: true, aliases: ["dept2", "seconddepartment", "program2", "programme2"] },
-      { key: "grade2", header: "Grade 2", aliases: ["level2"] },
-      { key: "className2", header: "Class 2", aliases: ["section2", "room2"] },
       { key: "bloodType", header: "Blood Type", aliases: ["blood", "bloodgroup"] },
-      { key: "emergencyPhone", header: "Emergency Phone", phone: true, aliases: ["emergency", "emergencycontact", "phone", "phone1", "phonenumber", "contactphone"] },
       { key: "validUntil", header: "Valid Until", date: true, aliases: ["expiry", "expires", "expirydate"] },
     ],
-    example: ["S-0001", "Alex Kim", "", "Male", "2015-03-14", "Khmer Program", "Grade 5", "A", "English Program", "Level 3", "B", "O+", "012 345 678", "2027-07-31"],
+    example: ["PP_EIS000001", "សុខ ដារ៉ា", "SOK DARA", "កម្មវិធីចំណេះទូទៅអន្តរជាតិ", "Grade 1", "កម្មវិធីចំណេះទូទៅភាសាខ្មែរ", "ថ្នាក់ទី ១",
+      "https://example.com/photos/EIS000001.jpg", "012 345 678", "", "Active", "A", "", "Male", "2019-03-14", "O+", "2027-07-31"],
   },
   parent: {
     label: "Parents", idField: "parentId", collection: "parents",
     fields: [
-      { key: "parentId", header: "Parent ID", required: true, aliases: ["id", "guardianid"] },
-      { key: "fullName", header: "Full Name", required: true, aliases: ["name", "parentname", "guardianname"] },
-      { key: "fullNameLocal", header: "Name (Second Language)", aliases: ["namelocal", "localname", "khmername", "namekh"] },
+      { key: "parentId", header: "Parent Id", required: true, aliases: ["id", "parentid", "guardianid"] },
+      { key: "fullNameLocal", header: "Parent Name", aliases: ["namesecondlanguage", "namelocal", "localname", "khmername", "namekh", "parentnamekh"] },
+      { key: "fullName", header: "Parent EnName", required: true, aliases: ["fullname", "name", "parentenname", "guardianenname", "enname", "englishname", "nameen"] },
       { key: "relationship", header: "Relationship", aliases: ["relation", "role"] },
-      { key: "phone", header: "Phone", phone: true, aliases: ["mobile", "phonenumber", "tel"] },
+      { key: "photoSrc", header: "Photo", photoLink: true, aliases: PHOTO_ALIASES },
+      { key: "phone", header: "Phone 1", phone: true, aliases: ["phone", "phone1", "mobile", "phonenumber", "tel"] },
+      { key: "phone2", header: "Phone 2", phone: true, aliases: ["phone2", "secondphone", "otherphone"] },
+      { key: "studentIds", header: "Student Ids", list: true, aliases: ["studentids", "children", "childrenids", "students", "studentid"] },
       { key: "validUntil", header: "Valid Until", date: true, aliases: ["expiry", "expires", "expirydate"] },
-      { key: "studentIds", header: "Student IDs", list: true, aliases: ["children", "childrenids", "students", "studentid"] },
     ],
-    example: ["P-0001", "Daniel Kim", "", "Father", "012 345 678", "2027-07-31", "S-0001; S-0002"],
+    example: ["PR_000001", "សុខ វណ្ណា", "SOK VANNA", "Father", "https://example.com/photos/PR000001.jpg", "012 345 678", "", "PP_EIS000001; PP_EIS000002", "2027-07-31"],
   },
 };
 // Read-only columns added to exports (ignored on import).
@@ -128,31 +138,17 @@ export function prepareImport(type, table, ctx) {
     for (const k of [f.key, f.header, ...(f.aliases || [])]) if (!lookup.has(norm(k))) lookup.set(norm(k), f);
   }
   const colField = table.headers.map((h) => lookup.get(norm(h)) || null);
-  // Sheets with both a local-language name and an English name column
-  // ("Student Name" + "Student EnName"): English goes to Full Name, the other to the second-language name.
-  if (type === "student") {
-    const EN = new Set(["studentenname", "enname", "englishname", "nameen", "studentnameen"]);
-    const en = table.headers.findIndex((h) => EN.has(norm(h)));
-    const hasLocal = colField.some((f) => f?.key === "fullNameLocal");
-    if (en >= 0) colField.forEach((f, i) => {
-      if (i !== en && f?.key === "fullName") colField[i] = hasLocal ? null : spec.fields.find((x) => x.key === "fullNameLocal");
-    });
-  }
-  // Extra columns used during import but not stored as fields: a photo link and an enrollment status.
-  const META = {
-    photo: ["photo", "photourl", "photolink", "image", "imageurl", "imagelink", "picture", "pictureurl", "img"],
-    status: ["status", "enrollmentstatus", "enrolmentstatus", "studentstatus"],
-  };
-  const metaCol = {};
-  for (const [k, al] of Object.entries(META)) {
-    const i = table.headers.findIndex((h, j) => !colField[j] && al.includes(norm(h)));
-    if (i >= 0) metaCol[k] = i;
+  // A sheet with a single name column ("Student Name", "Name") but no English-name column:
+  // that column is the full name.
+  if (!colField.some((f) => f?.key === "fullName")) {
+    const i = colField.findIndex((f, j) => f?.key === "fullNameLocal" && !/kh|khmer|local|second/.test(norm(table.headers[j])));
+    if (i >= 0) colField[i] = spec.fields.find((x) => x.key === "fullName");
   }
   // If two columns map to the same field, keep the first one.
   const seen = new Set();
   colField.forEach((f, i) => { if (f && seen.has(f.key)) colField[i] = null; else if (f) seen.add(f.key); });
-  const metaOf = (i) => Object.keys(metaCol).find((k) => metaCol[k] === i);
-  const columns = table.headers.map((h, i) => ({ header: h, field: colField[i]?.key || (metaOf(i) ? `_${metaOf(i)}` : null) }));
+  const columns = table.headers.map((h, i) => ({ header: h, field: colField[i]?.key || null }));
+  const statusCol = colField.findIndex((f) => f?.key === "enrollmentStatus");
   // Read-only columns from our own export are ignored silently.
   const exportOnly = new Set(EXTRA[type].map(([h]) => norm(h)));
   columns.forEach((c) => { if (!c.field && exportOnly.has(norm(c.header))) c.exportOnly = true; });
@@ -169,15 +165,22 @@ export function prepareImport(type, table, ctx) {
   const withdrawn = [];
   table.rows.forEach((cells, ri) => {
     const row = ri + 2; // spreadsheet row number (header is row 1)
-    if (metaCol.status != null && /withdr/i.test(unguard(cells[metaCol.status]))) {
+    if (statusCol >= 0 && /withdr/i.test(unguard(cells[statusCol]))) {
       if (cells.some((c) => String(c ?? "").trim())) withdrawn.push(row);
       return;
     }
     const data = {};
+    let photo = "";
     colField.forEach((f, ci) => {
       if (!f) return;
       let v = unguard(cells[ci]).trim();
       if (v === "") return;
+      if (f.photoLink) {
+        // Downloaded after the import; photoSrc is saved only once the photo is.
+        if (/^https?:\/\/\S+$/i.test(v)) photo = v;
+        else issues.push({ row, level: "warn", msg: `Photo "${v.slice(0, 60)}" is not a web link (http… or https…); no photo imported` });
+        return;
+      }
       if (f.date) {
         const d = normDate(v);
         if (d === null) { issues.push({ row, level: "warn", msg: `${f.header} "${v}" is not a date. Use YYYY-MM-DD. (left blank)` }); return; }
@@ -204,12 +207,6 @@ export function prepareImport(type, table, ctx) {
       return;
     }
     const id = safeId(data[spec.idField]);
-    let photo = metaCol.photo != null ? unguard(cells[metaCol.photo]).trim() : "";
-    if (photo && !/^https?:\/\/\S+$/i.test(photo)) {
-      issues.push({ row, level: "warn", msg: `Photo "${photo.slice(0, 60)}" is not a web link (http… or https…); no photo imported` });
-      photo = "";
-    }
-    if (byId.has(id)) issues.push({ row, level: "warn", msg: `Duplicate ID ${data[spec.idField]} in the file: this row replaces row ${byId.get(id).row}` });
     byId.set(id, { row, id, data, photo, isNew: !ctx.existing.has(id) });
   });
   if (withdrawn.length) issues.unshift({ row: 0, level: "info",
@@ -266,7 +263,10 @@ export function downloadTemplate(type, format) {
     f.header, f.required ? "Yes" : "",
     f.date ? "Date: YYYY-MM-DD (also accepts DD/MM/YYYY or an Excel date)"
       : f.list ? "Student IDs separated by ;" : f.key === "gender" ? "Male / Female (M / F)"
-      : f.dept ? "Department name or short label from Settings, e.g. Khmer Program / KH" : "",
+      : f.dept ? "Program (department) name or short label from Settings"
+      : f.photoLink ? "Web link (https://…) to the photo. Downloaded during import. Google Drive files must be shared as 'Anyone with the link'."
+      : f.key === "enrollmentStatus" ? "Rows with status Withdrawn are skipped"
+      : f.phone ? "A leading 0 removed by Excel is added back" : "",
   ])];
   download(writeXlsx([
     { name: spec.label, rows, widths: rows[0].map((h) => Math.max(14, h.length + 4)) },

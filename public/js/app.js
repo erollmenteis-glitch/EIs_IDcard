@@ -683,7 +683,7 @@ async function buildImportPreview() {
       <thead><tr><th>Row</th><th></th>${fields.map((f) => `<th>${esc(f.header)}</th>`).join("")}</tr></thead>
       <tbody>${shown.map((r) => `<tr><td>${r.row}</td>
         <td>${r.isNew ? '<span class="tag">new</span>' : '<span class="tag no">update</span>'}</td>
-        ${fields.map((f) => `<td>${cell(r.data[f.key])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+        ${fields.map((f) => `<td>${cell(f.photoLink ? (r.photo ? "🔗 link" : "") : r.data[f.key])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
       ${plan.records.length > shown.length ? `<p class="muted small">Showing the first ${shown.length} of ${plan.records.length}.</p>` : ""}` : ""}`;
   importPlan = { ...plan, toWrite };
   $("#btn-import-run").disabled = !toWrite.length;

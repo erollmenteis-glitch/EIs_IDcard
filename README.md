@@ -197,3 +197,12 @@ Cards use a bundled copy of Noto Sans Khmer (`public/vendor/fonts`, SIL Open Fon
 - **Designer**: select the photo element and choose a **Shape**. Square shapes resize the frame to a square, Portrait and Oval to 4:5.
 - **Crop** (Edit dialog → ⛶ Crop): shows the whole photo with a crop box in the card's photo shape. Drag the box to move it, drag a corner or scroll to resize, then **Apply crop**. A new photo is cropped to the card's shape automatically; the crop tool keeps the full photo, so you can re-crop until you save.
 - **Edit dialog**: the photo frame matches the card's shape. Drag the photo to move it, and use the slider or mouse wheel to zoom; **Reset** centres it again. The adjustment is saved per person and used on every card. Choosing a new photo starts centred.
+
+## Spreadsheet columns
+
+Templates and exports use the school's student-list layout:
+
+- **Students:** Student Id, Student Name (Khmer), Student EnName, Program 1, Grade 1, Program 2, Grade 2, Photo, Phone 1, Phone 2, Enrollment status. These are followed by the system's extra columns: Class 1, Class 2, Gender, Date of Birth, Blood Type, Valid Until.
+- **Parents:** Parent Id, Parent Name, Parent EnName, Relationship, Photo, Phone 1, Phone 2, Student Ids, Valid Until.
+
+**Photo** is a web link. It is downloaded on import, and exported again for photos that were imported from a link. Files in the older layout (Full Name, Department, Grade, …) still import.

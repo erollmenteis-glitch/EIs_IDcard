@@ -21,8 +21,8 @@ export const PLACEHOLDERS = {
   student: ["fullName", "fullNameLocal", "studentId", "study1", "study2", "studies",
     "department", "departmentLocal", "grade", "className", "gradeClass",
     "department2", "department2Local", "grade2", "className2", "gradeClass2",
-    "gender", "dob", "bloodType", "emergencyPhone", "validUntil"],
-  parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "validUntil", "childrenNames"],
+    "gender", "dob", "bloodType", "emergencyPhone", "phone2", "validUntil"],
+  parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "phone2", "validUntil", "childrenNames"],
   common: ["schoolName", "schoolNameLocal", "address", "schoolPhone", "website", "contact", "academicYear", "signatory", "backText"],
 };
 
@@ -56,7 +56,7 @@ export function buildVars(type, rec, s, children = []) {
     schoolName: s.schoolName, schoolNameLocal: s.schoolNameLocal, address: s.address,
     schoolPhone: s.phone, website: s.website, academicYear: s.academicYear, signatory: s.signatory || "Principal",
     contact: [s.address, s.phone, s.website].filter(Boolean).join(" • "),
-    fullName: rec.fullName, fullNameLocal: rec.fullNameLocal,
+    fullName: rec.fullName, fullNameLocal: rec.fullNameLocal, phone2: rec.phone2,
     validUntil: fmtDate(rec.validUntil || s.defaultValidUntil),
   };
   if (type === "student") {
