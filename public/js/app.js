@@ -333,8 +333,8 @@ function filteredParents() {
 function partnerNote(p) {
   const pair = pairOf(p, state.parents, state.settings);
   if (!pair) return "";
-  const other = pair.father === p ? pair.mother : pair.father;
-  return `<br><span class="muted small" title="Father and mother share one parent card">👪 Card with ${esc(other.fullName)}</span>`;
+  const other = pair.first === p ? pair.second : pair.first;
+  return `<br><span class="muted small" title="These two parents share one parent card">👪 Card with ${esc(other.fullName)}</span>`;
 }
 
 function renderParents() {
@@ -398,6 +398,7 @@ function openParent(p) {
   const f = $("#parent-form");
   f.reset();
   $("#parent-form-title").textContent = p ? "Edit parent / guardian" : "New parent / guardian";
+  fillPartnerOptions(p?.cardPartner || "");
   for (const el of f.elements) if (el.name) el.value = p?.[el.name] ?? (el.tagName === "SELECT" ? el.options[0].value : "");
   if (!p) f.validUntil.value = state.settings.defaultValidUntil || "";
   f.parentId.readOnly = !!p;
@@ -410,11 +411,45 @@ function openParent(p) {
   $("#dlg-parent").showModal();
 }
 
+// "Share card with": parents of the same children (Settings → 2 parents per card).
+function fillPartnerOptions(selected = $("#parent-form").cardPartner.value) {
+  const sel = $("#parent-form").cardPartner;
+  const me = state.editing?._id;
+  const kids = new Set(state.parentChildren);
+  const others = state.parents.filter((x) => x._id !== me && ((x.studentIds || []).some((id) => kids.has(id)) || x._id === selected));
+  sel.innerHTML = `<option value="">Automatic</option><option value="__none">Own card (no partner)</option>` +
+    others.map((x) => `<option value="${esc(x._id)}">${esc(x.fullName)}${x.relationship ? ` (${esc(x.relationship)})` : ""}</option>`).join("");
+  sel.value = selected;
+  if (sel.value !== selected) sel.value = "";
+  $("#partner-row").classList.toggle("hidden", state.settings.parentCardMode === "single");
+}
+
+// Keep a hand-picked partner in step: both parents point at each other, and a
+// previous partner of either is released.
+async function syncCardPartner(id, now, before) {
+  const real = (v) => v && !v.startsWith("__");
+  const byId = (x) => state.parents.find((r) => r._id === x);
+  const changes = [];
+  if (real(before) && before !== now && byId(before)?.cardPartner === id) changes.push([byId(before), ""]);
+  if (real(now)) {
+    const partner = byId(now);
+    if (partner && partner.cardPartner !== id) {
+      if (real(partner.cardPartner) && byId(partner.cardPartner)?.cardPartner === partner._id) changes.push([byId(partner.cardPartner), ""]);
+      changes.push([partner, id]);
+    }
+  }
+  for (const [r, v] of changes) {
+    await setDoc(doc(db, "parents", r._id), { cardPartner: v }, { merge: true });
+    r.cardPartner = v;
+  }
+}
+
 function renderChildChips() {
   $("#parent-children").innerHTML = state.parentChildren.map((id) => {
     const s = studentById(id);
     return `<span class="chip">${esc(s ? `${s.fullName} (${s.studentId})` : id)}<button type="button" data-rm="${esc(id)}">×</button></span>`;
   }).join("");
+  fillPartnerOptions();
 }
 $("#parent-children").addEventListener("click", (e) => {
   const id = e.target.dataset.rm;
@@ -458,8 +493,10 @@ $("#dlg-parent").addEventListener("close", async () => {
     data.updatedAt = serverTimestamp();
     if (!state.editing) data.createdAt = serverTimestamp();
     await setDoc(doc(db, "parents", id), data, { merge: true });
+    const before = state.editing?.cardPartner || "";
     const merged = { ...(state.editing || {}), ...data, _id: id, photoUrl: photoCache.get(photoKey("parent", id))?.data || "" };
     state.parents = [...state.parents.filter((p) => p._id !== id), merged].sort(byName);
+    await syncCardPartner(id, data.cardPartner || "", before);
     renderParents();
     toast("Parent saved.");
   } catch (err) {
@@ -517,7 +554,7 @@ async function ensureCardPhotos(items) {
   for (const q of items) if (q.type === "family") parents.push(...parentsOf(q.rec));
   for (const q of items) if (q.type === "parent") {
     const pair = pairOf(q.rec, state.parents, state.settings);
-    if (pair) parents.push(pair.father, pair.mother);
+    if (pair) parents.push(pair.first, pair.second);
   }
   for (const p of parents) for (const sid of p.studentIds || []) students.push(studentById(sid));
   await Promise.all([ensurePhotos("student", students), ensurePhotos("parent", parents)]);
@@ -850,7 +887,7 @@ const parentsOf = (st) => state.parents.filter((p) => (p.studentIds || []).inclu
 function cardSides(type, rec, s = state.settings, sampleKids = null) {
   const pair = type === "parent" ? pairOf(rec, state.parents, s) : null;
   // A father + mother card lists the children of both.
-  const kidIds = pair ? [...new Set([...(pair.father.studentIds || []), ...(pair.mother.studentIds || [])])] : rec.studentIds || [];
+  const kidIds = pair ? [...new Set([...(pair.first.studentIds || []), ...(pair.second.studentIds || [])])] : rec.studentIds || [];
   const kids = type === "parent" ? sampleKids || kidIds.map(studentById).filter(Boolean) : [];
   const parents = type === "family" ? parentsOf(rec) : [];
   const builtIn = type === "student" ? [studentFront(rec, s), studentBack(rec, s)]
@@ -916,7 +953,7 @@ async function renderQueue() {
       <div class="pair">${front}${back}</div>
       <div class="meta">
         <span><b>${esc(q.type === "parent" && pairOf(q.rec, state.parents, state.settings)
-          ? [pairOf(q.rec, state.parents, state.settings).father.fullName, pairOf(q.rec, state.parents, state.settings).mother.fullName].join(" & ")
+          ? [pairOf(q.rec, state.parents, state.settings).first.fullName, pairOf(q.rec, state.parents, state.settings).second.fullName].join(" & ")
           : q.rec.fullName)}</b> · ${q.type}</span>
         <button class="btn small danger" data-rm-type="${q.type}" data-rm-id="${esc(q.id)}">Remove</button>
       </div></div>`;
@@ -956,7 +993,7 @@ $("#btn-print").addEventListener("click", async () => {
       } else {
         // A father + mother card counts as printed for both parents.
         const pair = q.type === "parent" ? pairOf(q.rec, state.parents, state.settings) : null;
-        for (const r of pair ? [pair.father, pair.mother] : [q.rec]) {
+        for (const r of pair ? [pair.first, pair.second] : [q.rec]) {
           const printCount = (r.printCount || 0) + copies;
           batch.update(doc(db, col, r._id), { printCount, lastPrintedAt: serverTimestamp() });
           r.printCount = printCount;
@@ -968,7 +1005,7 @@ $("#btn-print").addEventListener("click", async () => {
         cardId: q.rec.studentId || q.rec.parentId,
         name: (() => {
           const pair = q.type === "parent" ? pairOf(q.rec, state.parents, state.settings) : null;
-          return pair ? `${pair.father.fullName} & ${pair.mother.fullName}` : q.rec.fullName;
+          return pair ? `${pair.first.fullName} & ${pair.second.fullName}` : q.rec.fullName;
         })(),
         sides,
         copies,

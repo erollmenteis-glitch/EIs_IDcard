@@ -224,10 +224,10 @@
             </label>
             <label>Student card colour <input type="color" name="studentColor" /></label>
             <label>Student photo shape <select name="studentPhotoShape"><option value="portrait">Portrait (4:5)</option><option value="square">Square</option><option value="rounded">Rounded square</option><option value="circle">Circle</option><option value="oval">Oval</option></select></label>
-            <label>Parent card
+            <label>Parents per card
               <select name="parentCardMode">
-                <option value="pair">Father &amp; mother on one card</option>
-                <option value="single">One card per parent</option>
+                <option value="pair">2 parents per card</option>
+                <option value="single">1 parent per card</option>
               </select>
             </label>
             <label>Parent photo shape <select name="parentPhotoShape"><option value="portrait">Portrait (4:5)</option><option value="square">Square</option><option value="rounded">Rounded square</option><option value="circle">Circle</option><option value="oval">Oval</option></select></label>
@@ -365,6 +365,8 @@
       <label>Transportation <input name="transport" list="transport-options" placeholder="Car, Motorbike…" /></label>
       <datalist id="transport-options"><option>Car</option><option>Motorbike</option><option>Tuk-tuk</option><option>Bicycle</option><option>Walking</option><option>School bus</option><option>Van</option></datalist>
       <label>Plate number <input name="plateNumber" placeholder="2A-1234" /></label>
+      <label id="partner-row">Share card with <select name="cardPartner"></select>
+        <span class="muted small">Two parents on one card. "Automatic" pairs father with mother, then other parents of the same child.</span></label>
       <label>Valid until <input type="date" name="validUntil" /></label>
       <label class="wide">Children (students this person can pick up)
         <input type="search" id="parent-child-search" placeholder="Type to search students…" />

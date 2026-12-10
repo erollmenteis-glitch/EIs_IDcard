@@ -107,10 +107,11 @@ export function initDesigner(api) {
     let photoSources = null;
     if (d.type === "parent") {
       const pair = rec === SAMPLE.parent
-        ? { father: { ...rec, fullName: "Sample Father", relationship: "Father" }, mother: { ...rec, parentId: "P-0002", fullName: "Sample Mother", relationship: "Mother" } }
+        ? (() => { const f = { ...rec, fullName: "Sample Father", relationship: "Father" }, m = { ...rec, parentId: "P-0002", fullName: "Sample Mother", relationship: "Mother" };
+            return { first: f, second: m, father: f, mother: m }; })()
         : pairOf(rec, st().parents, s);
       if (pair && rec !== SAMPLE.parent) {
-        for (const p of [pair.father, pair.mother]) if (!p.photoUrl && api.loadPhotos) api.loadPhotos("parent", p).then(() => p.photoUrl && render());
+        for (const p of [pair.first, pair.second]) if (!p.photoUrl && api.loadPhotos) api.loadPhotos("parent", p).then(() => p.photoUrl && render());
       }
       const pc = pairContext(rec, pair);
       Object.assign(vars, pc.vars);
@@ -190,7 +191,7 @@ export function initDesigner(api) {
     if (kind === "fill") return `<label>${label}<span class="row"><input type="color" data-k="${key}" value="${esc(v || "#ffffff")}" ${v ? "" : "disabled"}/>
       <label class="check"><input type="checkbox" data-nofill="1" ${v ? "" : "checked"}/> none</label></span></label>`;
     if (kind === "font") return `<label>${label}<select data-k="${key}">${FONTS.map(([f, n]) => `<option value="${esc(f)}" ${f === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
-    if (kind === "source") return `<label>${label}<select data-k="${key}">${[["", "This card's person"], ["father", "Father (parent card)"], ["mother", "Mother (parent card)"]]
+    if (kind === "source") return `<label>${label}<select data-k="${key}">${[["", "This card's person"], ["parent1", "Parent 1 (parent card)"], ["parent2", "Parent 2 (parent card)"], ["father", "Father (parent card)"], ["mother", "Mother (parent card)"]]
       .map(([k, n]) => `<option value="${k}" ${k === (v || "") ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
     if (kind === "shape") return `<label>${label}<select data-k="${key}"><option value="">Box (use corner radius)</option>${Object.entries(SHAPES)
       .map(([k, x]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>`;

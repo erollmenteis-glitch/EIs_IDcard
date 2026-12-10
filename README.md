@@ -216,17 +216,18 @@ Templates and exports use the school's student-list layout:
   - Family card prints are counted separately from the student's ID card.
   - In the Designer, use **Family front / Family back** and the **Parents list** element.
 
-## Father and mother on one parent card
+## Two parents per parent card
 
-When a parent whose relationship is **Father** and one whose relationship is **Mother** share at least one child, they get one parent card together:
+**Settings → Card design → Parents per card** sets how many parents go on a parent card: *2 parents per card* (the default) or *1 parent per card*.
 
-- **Front:** both photos and names (FATHER / MOTHER), both phones, and vehicles.
-- **Back:** the children of both parents.
-- Adding either parent (or both) to the print queue gives one card; printing counts for both parents.
-- The QR code holds the father's Parent ID.
-- Other relationships (Grandmother, Guardian, …) keep their own card.
-- **Settings → Parent card** switches back to *One card per parent*.
-- In the Designer, a photo element can show the **Father** or **Mother**, and text can use `{fatherName}`, `{motherName}`, `{fatherPhone}`, `{motherPhone}`, and so on.
+With 2 per card:
+
+- **Automatic pairing:** parents who share a child are paired. Father and mother go together first, then the others two by two (e.g. Grandmother with Uncle).
+- **Choosing a partner:** in a parent's Edit dialog, **Share card with** lets you pick the partner yourself. Both parents are updated. *Own card* gives that parent a card of their own.
+- **Card front:** both photos, names and relationships, and both phones and vehicles.
+- **Card back:** the children of both parents.
+- **Printing:** adding either parent to the queue gives one card, and printing counts for both. The QR code holds the first parent's ID (the father, if there is one).
+- **Designer:** a photo element can show *Parent 1 / Parent 2* or *Father / Mother*. Text can use `{parent1Name}`, `{parent2Name}`, `{parent1Relation}`, `{fatherName}`, `{motherName}`, … .
 
 ## Users
 

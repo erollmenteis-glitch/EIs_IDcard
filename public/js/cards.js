@@ -129,7 +129,8 @@ export function parentBack(p, s, children = []) {
 /* ---------------- Parent card with father and mother ---------------- */
 
 export function parentPairFront(pair, s) {
-  const { father: f, mother: m } = pair;
+  const { first: f, second: m } = pair;
+  const label = (p) => String(p.relationship || "Parent").toUpperCase();
   const person = (p, label) => `
     <div class="pp">
       ${photo(p.photoUrl, "card-photo", s.parentPhotoShape, p.photoAdj)}
@@ -141,11 +142,11 @@ export function parentPairFront(pair, s) {
   return shell(s, "parent", "front", `
     ${header(s, "PARENT CARD")}
     <div class="card-body pair-body">
-      <div class="pair-photos">${person(f, "FATHER")}${person(m, "MOTHER")}</div>
+      <div class="pair-photos">${person(f, esc(label(f)))}${person(m, esc(label(m)))}</div>
       <div class="card-info">
         ${row("ID", [f.parentId, m.parentId].filter(Boolean).join(" / "))}
-        ${row("Father", f.phone)}
-        ${row("Mother", m.phone)}
+        ${row(f.relationship || "Parent 1", f.phone)}
+        ${row(m.relationship || "Parent 2", m.phone)}
         ${row("Vehicle", transport)}
         ${row("Valid", fmtDate(f.validUntil || m.validUntil || s.defaultValidUntil))}
       </div>

@@ -23,7 +23,9 @@ export const PLACEHOLDERS = {
     "department2", "department2Local", "grade2", "className2", "gradeClass2",
     "gender", "dob", "bloodType", "emergencyPhone", "phone2", "validUntil"],
   parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "phone2", "transport", "plateNumber", "transportPlate", "validUntil", "childrenNames",
-    "fatherName", "fatherNameLocal", "fatherPhone", "fatherId", "motherName", "motherNameLocal", "motherPhone", "motherId"],
+    "fatherName", "fatherNameLocal", "fatherPhone", "fatherId", "motherName", "motherNameLocal", "motherPhone", "motherId",
+    "parent1Name", "parent1NameLocal", "parent1Phone", "parent1Id", "parent1Relation",
+    "parent2Name", "parent2NameLocal", "parent2Phone", "parent2Id", "parent2Relation"],
   get family() { return [...this.student, "parentNames"]; },
   common: ["schoolName", "schoolNameLocal", "address", "schoolPhone", "website", "contact", "academicYear", "signatory", "backText"],
 };
