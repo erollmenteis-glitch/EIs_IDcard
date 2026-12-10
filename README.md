@@ -46,9 +46,8 @@ samples/*.csv           example import files
 2. **Build → Authentication → Get started → Email/Password → Enable.**
 3. **Build → Firestore Database → Create database** (production mode).
 4. **Build → Storage → Get started.** Storage needs the Blaze plan for new projects, but small schools usually stay inside the free quota.
-5. **Project settings → General → Your apps → Web (</>)**. Register an app and copy the `firebaseConfig` values
-   into `public/js/firebase-config.js`.
-6. Put your project ID in `.firebaserc`.
+5. **Project settings → General → Your apps → Web (</>)**. Register a web app (you'll copy its config in step 3).
+   (To run locally instead, paste the values into `public/js/firebase-config.js` and your project ID into `.firebaserc`.)
 
 ### 2. Create the first admin user
 1. **Authentication → Users → Add user**: enter the email and password. Copy the user's **UID**.
@@ -58,15 +57,19 @@ samples/*.csv           example import files
 
 ### 3. Connect GitHub to Firebase (auto-deploy)
 1. Firebase console → **Project settings → Service accounts → Generate new private key**. A JSON file downloads.
-   (Or run `npx firebase-tools init hosting:github`, which sets this up for you.)
 2. GitHub repo → **Settings → Secrets and variables → Actions**:
-   - **Secrets** tab → `FIREBASE_SERVICE_ACCOUNT` = the whole JSON file content
-   - **Variables** tab → `FIREBASE_PROJECT_ID` = your project ID
-3. Push to `main`. The workflow deploys the site plus the Firestore and Storage rules.
+   - **Secrets** tab → **New repository secret** `FIREBASE_SERVICE_ACCOUNT` = the whole JSON file content
+   - **Variables** tab → **New repository variable** `FIREBASE_PROJECT_ID` = your project ID (e.g. `eis-idcard`)
+   - **Variables** tab → **New repository variable** `FIREBASE_WEB_CONFIG` = the `firebaseConfig = { ... }` snippet from
+     *Project settings → General → Your apps → Web app → SDK setup and configuration → Config*.
+     The workflow writes it into `public/js/firebase-config.js` at deploy time, so you don't need to edit that file.
+3. Push to `main`, or run the workflow by hand: **Actions → Deploy to Firebase → Run workflow**.
+   The workflow deploys the site plus the Firestore and Storage rules.
    Pull requests get a 7-day preview URL.
 
-   If the rules deploy fails with a permission error, give the service account the
-   *Firebase Admin* role in Google Cloud IAM.
+   If the deploy fails with a permission error, open Google Cloud **IAM** and give the
+   `firebase-adminsdk-…` service account the **Firebase Admin** role.
+   Turn on Firestore and Storage (step 1) before the first deploy.
 
 Your site is then live at `https://YOUR_PROJECT_ID.web.app`.
 

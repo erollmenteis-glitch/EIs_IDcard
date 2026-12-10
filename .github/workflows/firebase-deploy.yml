@@ -17,6 +17,17 @@ jobs:
       checks: write
     steps:
       - uses: actions/checkout@v4
+      - name: Write Firebase web config
+        env:
+          WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
+        run: |
+          if [ -z "$WEB_CONFIG" ]; then
+            echo "::error::Set the FIREBASE_WEB_CONFIG repository variable (see README)."; exit 1
+          fi
+          # Accept the snippet as pasted from the console, with or without "const firebaseConfig =".
+          body=$(printf '%s' "$WEB_CONFIG" | sed -E 's/^[[:space:]]*(const|let|var)[[:space:]]+firebaseConfig[[:space:]]*=[[:space:]]*//; s/;[[:space:]]*$//')
+          printf 'export const firebaseConfig = %s;\n' "$body" > public/js/firebase-config.js
+          grep -q apiKey public/js/firebase-config.js || { echo "::error::FIREBASE_WEB_CONFIG has no apiKey"; exit 1; }
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -30,6 +41,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Write Firebase web config
+        env:
+          WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
+        run: |
+          if [ -z "$WEB_CONFIG" ]; then
+            echo "::error::Set the FIREBASE_WEB_CONFIG repository variable (see README)."; exit 1
+          fi
+          # Accept the snippet as pasted from the console, with or without "const firebaseConfig =".
+          body=$(printf '%s' "$WEB_CONFIG" | sed -E 's/^[[:space:]]*(const|let|var)[[:space:]]+firebaseConfig[[:space:]]*=[[:space:]]*//; s/;[[:space:]]*$//')
+          printf 'export const firebaseConfig = %s;\n' "$body" > public/js/firebase-config.js
+          grep -q apiKey public/js/firebase-config.js || { echo "::error::FIREBASE_WEB_CONFIG has no apiKey"; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: 20
