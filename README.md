@@ -59,10 +59,9 @@ samples/*.csv           example import files
 1. Firebase console → **Project settings → Service accounts → Generate new private key**. A JSON file downloads.
 2. GitHub repo → **Settings → Secrets and variables → Actions**:
    - **Secrets** tab → **New repository secret** `FIREBASE_SERVICE_ACCOUNT` = the whole JSON file content
-   - **Variables** tab → **New repository variable** `FIREBASE_PROJECT_ID` = your project ID (e.g. `eis-idcard`)
-   - **Variables** tab → **New repository variable** `FIREBASE_WEB_CONFIG` = the `firebaseConfig = { ... }` snippet from
-     *Project settings → General → Your apps → Web app → SDK setup and configuration → Config*.
-     The workflow writes it into `public/js/firebase-config.js` at deploy time, so you don't need to edit that file.
+   - Optional **Variables**: `FIREBASE_PROJECT_ID` (defaults to `parent-card`) and `FIREBASE_WEB_CONFIG`
+     (a `firebaseConfig = { ... }` snippet that replaces `public/js/firebase-config.js` at deploy time,
+     e.g. to deploy the same code to another project).
 3. Push to `main`, or run the workflow by hand: **Actions → Deploy to Firebase → Run workflow**.
    The workflow deploys the site plus the Firestore and Storage rules.
    Pull requests get a 7-day preview URL.

@@ -22,7 +22,7 @@ jobs:
           WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
         run: |
           if [ -z "$WEB_CONFIG" ]; then
-            echo "::error::Set the FIREBASE_WEB_CONFIG repository variable (see README)."; exit 1
+            echo "FIREBASE_WEB_CONFIG not set: using the committed public/js/firebase-config.js"; exit 0
           fi
           # Accept the snippet as pasted from the console, with or without "const firebaseConfig =".
           body=$(printf '%s' "$WEB_CONFIG" | sed -E 's/^[[:space:]]*(const|let|var)[[:space:]]+firebaseConfig[[:space:]]*=[[:space:]]*//; s/;[[:space:]]*$//')
@@ -32,7 +32,7 @@ jobs:
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID || 'parent-card' }}
           expires: 7d
 
   # main → live site + Firestore/Storage security rules.
@@ -46,7 +46,7 @@ jobs:
           WEB_CONFIG: ${{ vars.FIREBASE_WEB_CONFIG }}
         run: |
           if [ -z "$WEB_CONFIG" ]; then
-            echo "::error::Set the FIREBASE_WEB_CONFIG repository variable (see README)."; exit 1
+            echo "FIREBASE_WEB_CONFIG not set: using the committed public/js/firebase-config.js"; exit 0
           fi
           # Accept the snippet as pasted from the console, with or without "const firebaseConfig =".
           body=$(printf '%s' "$WEB_CONFIG" | sed -E 's/^[[:space:]]*(const|let|var)[[:space:]]+firebaseConfig[[:space:]]*=[[:space:]]*//; s/;[[:space:]]*$//')
@@ -65,5 +65,5 @@ jobs:
         run: |
           npx --yes firebase-tools@latest deploy \
             --only hosting,firestore,storage \
-            --project "${{ vars.FIREBASE_PROJECT_ID }}" \
+            --project "${{ vars.FIREBASE_PROJECT_ID || 'parent-card' }}" \
             --non-interactive
