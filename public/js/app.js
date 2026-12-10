@@ -12,6 +12,8 @@ import { studies, studentColor, findDept } from "./departments.js";
 
 // Background removal loads a 16 MB model, so only fetch it when first used.
 let bgModule = null;
+// Load the bundled Khmer card font early so previews and prints never fall back to a system font.
+const khmerFont = Promise.all(["400", "700"].map((w) => document.fonts.load(`${w} 10pt "Card Khmer"`, "ក"))).catch(() => {});
 const bgRemover = () => (bgModule ||= import("./bgremove.js"));
 
 /* ============================ state ============================ */
@@ -742,7 +744,7 @@ async function importPhotos(type, col, docs, progress) {
     while (todo.length) {
       const r = todo.shift();
       try {
-        const blob = await fetchImage(r.photo);
+        const blob = await resizeImage(await fetchImage(r.photo));
         const { thumb, photoV } = await savePhoto(type, r.id, blob);
         await setDoc(doc(db, col, r.id), { thumb, photoV, photoSrc: r.photo }, { merge: true });
         ok++;
@@ -935,6 +937,8 @@ async function printCards(items, sides, copies) {
     img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
   // The print area is hidden on screen; show it off-screen so text can be measured and shrunk to fit.
   area.style.cssText = "display:block;position:absolute;left:-10000px;top:0";
+  await khmerFont;
+  await document.fonts.ready;
   fitText(area);
   area.style.cssText = "";
   window.print();

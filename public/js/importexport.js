@@ -20,7 +20,7 @@ export const SPEC = {
       { key: "grade2", header: "Grade 2", aliases: ["level2"] },
       { key: "className2", header: "Class 2", aliases: ["section2", "room2"] },
       { key: "bloodType", header: "Blood Type", aliases: ["blood", "bloodgroup"] },
-      { key: "emergencyPhone", header: "Emergency Phone", aliases: ["emergency", "emergencycontact", "phone", "phone1", "phonenumber", "contactphone"] },
+      { key: "emergencyPhone", header: "Emergency Phone", phone: true, aliases: ["emergency", "emergencycontact", "phone", "phone1", "phonenumber", "contactphone"] },
       { key: "validUntil", header: "Valid Until", date: true, aliases: ["expiry", "expires", "expirydate"] },
     ],
     example: ["S-0001", "Alex Kim", "", "Male", "2015-03-14", "Khmer Program", "Grade 5", "A", "English Program", "Level 3", "B", "O+", "012 345 678", "2027-07-31"],
@@ -32,7 +32,7 @@ export const SPEC = {
       { key: "fullName", header: "Full Name", required: true, aliases: ["name", "parentname", "guardianname"] },
       { key: "fullNameLocal", header: "Name (Second Language)", aliases: ["namelocal", "localname", "khmername", "namekh"] },
       { key: "relationship", header: "Relationship", aliases: ["relation", "role"] },
-      { key: "phone", header: "Phone", aliases: ["mobile", "phonenumber", "tel"] },
+      { key: "phone", header: "Phone", phone: true, aliases: ["mobile", "phonenumber", "tel"] },
       { key: "validUntil", header: "Valid Until", date: true, aliases: ["expiry", "expires", "expirydate"] },
       { key: "studentIds", header: "Student IDs", list: true, aliases: ["children", "childrenids", "students", "studentid"] },
     ],
@@ -184,6 +184,8 @@ export function prepareImport(type, table, ctx) {
         v = d;
       }
       if (f.key === "gender") v = normGender(v);
+      // Excel stores phone numbers typed as numbers without the leading 0 (93844505 → 093844505).
+      if (f.phone && /^[1-9]\d{7,8}$/.test(v)) v = "0" + v;
       if (f.dept) {
         const d = (ctx.departments || []).find((x) =>
           [x.name, x.short, x.nameLocal].some((n) => String(n ?? "").trim().toLowerCase() === v.toLowerCase()));

@@ -186,3 +186,7 @@ Settings → *Remove photo background automatically on upload* makes this happen
 
 Card layouts are in `public/js/cards.js` (HTML) and `public/css/card.css` (all sizes in mm and pt).
 The Settings page shows a live preview of all four card sides.
+
+## Khmer font
+
+Cards use a bundled copy of Noto Sans Khmer (`public/vendor/fonts`, SIL Open Font License) for Khmer text, so names print the same on every computer, even one without Khmer fonts installed.

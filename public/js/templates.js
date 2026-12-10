@@ -115,7 +115,7 @@ function textStyle(e) {
     `text-align:${e.align || "left"}`,
     `align-items:${{ top: "flex-start", middle: "center", bottom: "flex-end" }[e.valign || "middle"]}`,
   ];
-  if (e.font) st.push(`font-family:${e.font}`);
+  if (e.font) st.push(`font-family:"Card Khmer",${e.font}`);
   if (e.italic) st.push("font-style:italic");
   if (e.upper) st.push("text-transform:uppercase");
   if (+e.letterSpacing) st.push(`letter-spacing:${+e.letterSpacing}mm`);

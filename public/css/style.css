@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
 :root { --primary: #1d4ed8; --border: #dfe3ea; --muted: #6b7280; --bg: #f5f7fb; }
-body { margin: 0; font-family: system-ui, "Segoe UI", Arial, sans-serif; background: var(--bg); color: #111827; font-size: 14px; }
+body { margin: 0; font-family: "Card Khmer", system-ui, "Segoe UI", Arial, sans-serif; background: var(--bg); color: #111827; font-size: 14px; }
 .hidden { display: none !important; }
 .muted { color: var(--muted); }
 .center { text-align: center; }

@@ -1,3 +1,6 @@
+/* Khmer text: bundled Noto Sans Khmer (OFL) so names print the same on every PC. */
+@font-face { font-family: "Card Khmer"; src: url("../vendor/fonts/NotoSansKhmer-400.woff2") format("woff2"); font-weight: 400; font-display: block; unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; }
+@font-face { font-family: "Card Khmer"; src: url("../vendor/fonts/NotoSansKhmer-700.woff2") format("woff2"); font-weight: 600 900; font-display: block; unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; }
 /* ================= ID CARD (true size, mm) ================= */
 .card {
   --c: #1d4ed8;
@@ -6,7 +9,7 @@
   box-sizing: border-box;
   background: #fff;
   color: #111;
-  font-family: "Segoe UI", Arial, "Noto Sans Khmer", "Noto Sans", sans-serif;
+  font-family: "Card Khmer", "Segoe UI", Arial, "Noto Sans Khmer", "Noto Sans", sans-serif;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
   display: flex;
