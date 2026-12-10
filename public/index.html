@@ -33,6 +33,7 @@
         <button data-tab="students" class="active">Students</button>
         <button data-tab="parents">Parents</button>
         <button data-tab="print">Print queue <span id="queue-count" class="badge">0</span></button>
+        <button data-tab="designer">Designer</button>
         <button data-tab="history">History</button>
         <button data-tab="settings">Settings</button>
       </nav>
@@ -103,6 +104,63 @@
         <p id="queue-empty" class="muted center">The print queue is empty. Select students or parents and add them.</p>
       </section>
 
+      <!-- Designer -->
+      <section id="tab-designer" class="tab hidden">
+        <div class="designer">
+          <aside class="d-panel">
+            <div id="d-kind" class="seg">
+              <button data-kind="student_front" class="active">Student front</button>
+              <button data-kind="student_back">Student back</button>
+              <button data-kind="parent_front">Parent front</button>
+              <button data-kind="parent_back">Parent back</button>
+            </div>
+            <p class="muted small">Orientation: <span id="d-orient"></span></p>
+            <label class="check strong"><input type="checkbox" id="d-enabled" /> Use this design when printing</label>
+            <label>Preview with <select id="d-sample"></select></label>
+
+            <h4>Add element</h4>
+            <div class="d-add">
+              <button class="btn small" data-add="text">Text</button>
+              <button class="btn small" data-add="photo">Photo</button>
+              <button class="btn small" data-add="logo">Logo</button>
+              <button class="btn small" data-add="qr">QR code</button>
+              <button class="btn small" data-add="rect">Box / line</button>
+              <button class="btn small" data-add="image">Image</button>
+              <button class="btn small" data-add="children">Children list</button>
+            </div>
+            <div class="row"><select id="d-field"></select><button class="btn small" data-add="field">Add field</button></div>
+
+            <h4>Background</h4>
+            <div class="row">
+              <label>Colour <input type="color" id="d-bgcolor" /></label>
+              <label>Image <input type="file" id="d-bgimage" accept="image/*" /></label>
+            </div>
+            <button class="btn small" id="d-bgclear">Remove background image</button>
+            <p class="muted small">Tip: design the background in Canva/Photoshop at 638 × 1011 px (portrait) or 1011 × 638 px (landscape).</p>
+
+            <h4>Layers <small class="muted">(top = in front)</small></h4>
+            <div id="d-layers" class="layers"></div>
+          </aside>
+
+          <div class="d-center">
+            <div class="row wrap d-toolbar">
+              <button class="btn small" id="d-undo">↶ Undo</button>
+              <button class="btn small" id="d-reset">Default layout</button>
+              <button class="btn small" id="d-blank">Clear all</button>
+              <label class="check"><input type="checkbox" id="d-grid" /> Grid</label>
+              <label class="row">Zoom <input type="range" id="d-zoom" min="1" max="4" step="0.1" value="2.2" /></label>
+              <span class="spacer"></span>
+              <span id="d-dirty" class="unsaved hidden">Unsaved</span>
+              <button class="btn primary" id="d-save">Save design</button>
+            </div>
+            <div class="d-stage-wrap"><div id="d-stage"></div></div>
+            <p class="muted small center">Drag to move · drag the corner square to resize · arrow keys nudge (Shift = 1 mm) · Alt while dragging = fine · Delete removes · Ctrl+Z undo</p>
+          </div>
+
+          <aside class="d-panel" id="d-props"></aside>
+        </div>
+      </section>
+
       <!-- History -->
       <section id="tab-history" class="tab hidden">
         <table class="grid">
@@ -135,6 +193,9 @@
             <label>Student card colour <input type="color" name="studentColor" /></label>
             <label>Parent card colour <input type="color" name="parentColor" /></label>
             <label>Academic year <input name="academicYear" placeholder="2026-2027" /></label>
+            <label>Remove photo background automatically on upload
+              <select name="autoRemoveBg"><option value="no">No</option><option value="yes">Yes</option></select>
+            </label>
             <label>Default valid-until date <input type="date" name="defaultValidUntil" /></label>
             <label>Principal / signatory name <input name="signatory" /></label>
             <label>Student card back text <textarea name="studentBackText" rows="3"></textarea></label>
@@ -164,7 +225,24 @@
       <h2 id="student-form-title">Student</h2>
       <div class="photo-edit">
         <img id="student-photo-preview" class="photo-preview" alt="" />
-        <input type="file" id="student-photo" accept="image/*" capture="user" />
+        <div class="photo-tools">
+          <input type="file" id="student-photo" accept="image/*" capture="user" />
+          <div class="row">
+            <button type="button" class="btn small" data-rmbg="student">✂ Remove background</button>
+            <select data-bgchoice="student">
+              <option value="#ffffff">White</option>
+              <option value="#dbeafe">Light blue</option>
+              <option value="#e5e7eb">Light grey</option>
+              <option value="#1d4ed8">Blue</option>
+              <option value="#dc2626">Red</option>
+              <option value="transparent">Transparent</option>
+              <option value="custom">Custom…</option>
+            </select>
+            <input type="color" data-bgcustom="student" value="#ffffff" class="hidden" />
+            <button type="button" class="btn small hidden" data-undo-photo="student">Undo</button>
+          </div>
+          <span class="muted small" data-photo-status="student"></span>
+        </div>
       </div>
       <label>Student ID * <input name="studentId" required /></label>
       <label>Full name * <input name="fullName" required /></label>
@@ -188,7 +266,24 @@
       <h2 id="parent-form-title">Parent / Guardian</h2>
       <div class="photo-edit">
         <img id="parent-photo-preview" class="photo-preview" alt="" />
-        <input type="file" id="parent-photo" accept="image/*" capture="user" />
+        <div class="photo-tools">
+          <input type="file" id="parent-photo" accept="image/*" capture="user" />
+          <div class="row">
+            <button type="button" class="btn small" data-rmbg="parent">✂ Remove background</button>
+            <select data-bgchoice="parent">
+              <option value="#ffffff">White</option>
+              <option value="#dbeafe">Light blue</option>
+              <option value="#e5e7eb">Light grey</option>
+              <option value="#1d4ed8">Blue</option>
+              <option value="#dc2626">Red</option>
+              <option value="transparent">Transparent</option>
+              <option value="custom">Custom…</option>
+            </select>
+            <input type="color" data-bgcustom="parent" value="#ffffff" class="hidden" />
+            <button type="button" class="btn small hidden" data-undo-photo="parent">Undo</button>
+          </div>
+          <span class="muted small" data-photo-status="parent"></span>
+        </div>
       </div>
       <label>Parent ID * <input name="parentId" required /></label>
       <label>Full name * <input name="fullName" required /></label>

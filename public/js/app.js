@@ -7,6 +7,12 @@ import {
 } from "./firebase.js";
 import { esc, fmtDate, studentFront, studentBack, parentFront, parentBack, pageSize } from "./cards.js";
 import { parseCsv } from "./csv.js";
+import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
+import { initDesigner } from "./designer.js";
+
+// Background removal loads a 16 MB model, so only fetch it when first used.
+let bgModule = null;
+const bgRemover = () => (bgModule ||= import("./bgremove.js"));
 
 /* ============================ state ============================ */
 const DEFAULT_SETTINGS = {
@@ -22,6 +28,7 @@ const DEFAULT_SETTINGS = {
   academicYear: "2026-2027",
   defaultValidUntil: "2027-07-31",
   signatory: "Principal",
+  autoRemoveBg: "no",
   studentBackText: "",
   parentBackText: "",
   offsetX: 0,
@@ -34,6 +41,8 @@ const state = {
   settings: { ...DEFAULT_SETTINGS },
   students: [],
   parents: [],
+  templates: {},
+  photoOriginal: null,
   queue: JSON.parse(localStorage.getItem("printQueue") || "[]"), // [{type:'student'|'parent', id}]
   editing: null,
   pendingPhoto: null,
@@ -104,11 +113,13 @@ onAuthStateChanged(auth, async (user) => {
 
 async function loadAll() {
   try {
-    const [s, st, pa] = await Promise.all([
+    const [s, st, pa, tp] = await Promise.all([
       getDoc(doc(db, "settings", "school")),
       getDocs(collection(db, "students")),
       getDocs(collection(db, "parents")),
+      getDocs(collection(db, "templates")).catch(() => ({ docs: [] })),
     ]);
+    state.templates = Object.fromEntries(tp.docs.map((d) => [d.id, d.data()]));
     state.settings = { ...DEFAULT_SETTINGS, ...(s.exists() ? s.data() : {}) };
     state.students = st.docs.map((d) => ({ _id: d.id, ...d.data() })).sort(byName);
     state.parents = pa.docs.map((d) => ({ _id: d.id, ...d.data() })).sort(byName);
@@ -132,6 +143,7 @@ $("#nav").addEventListener("click", (e) => {
   if (b.dataset.tab === "history") loadHistory();
   if (b.dataset.tab === "print") renderQueue();
   if (b.dataset.tab === "settings") renderSettingsPreview();
+  if (b.dataset.tab === "designer") designer.open();
 });
 
 /* ============================ students ============================ */
@@ -197,7 +209,7 @@ $("#btn-student-queue").addEventListener("click", () => {
 
 function openStudent(st) {
   state.editing = st;
-  state.pendingPhoto = null;
+  resetPhoto("student");
   $("#dlg-student").returnValue = "";
   const f = $("#student-form");
   f.reset();
@@ -210,12 +222,6 @@ function openStudent(st) {
   $("#dlg-student").showModal();
 }
 
-$("#student-photo").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  state.pendingPhoto = await resizeImage(file);
-  $("#student-photo-preview").src = URL.createObjectURL(state.pendingPhoto);
-});
 
 $("#dlg-student").addEventListener("close", async () => {
   if ($("#dlg-student").returnValue !== "save") return;
@@ -302,7 +308,7 @@ $("#btn-parent-queue").addEventListener("click", () => {
 
 function openParent(p) {
   state.editing = p;
-  state.pendingPhoto = null;
+  resetPhoto("parent");
   state.parentChildren = [...(p?.studentIds || [])];
   $("#dlg-parent").returnValue = "";
   const f = $("#parent-form");
@@ -349,12 +355,6 @@ $("#parent-child-results").addEventListener("click", (e) => {
   renderChildChips();
 });
 
-$("#parent-photo").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  state.pendingPhoto = await resizeImage(file);
-  $("#parent-photo-preview").src = URL.createObjectURL(state.pendingPhoto);
-});
 
 $("#dlg-parent").addEventListener("close", async () => {
   if ($("#dlg-parent").returnValue !== "save") return;
@@ -402,9 +402,80 @@ function resizeImage(file, w = 600, h = 750) {
 }
 
 async function uploadPhoto(folder, id, blob) {
-  const r = ref(storage, `${folder}/${id}.jpg`);
+  const ext = blob.type === "image/png" ? "png" : "jpg";
+  const r = ref(storage, `${folder}/${id}.${ext}`);
   await uploadBytes(r, blob, { contentType: blob.type || "image/jpeg" });
-  return getDownloadURL(r);
+  // Add a version so browsers don't show a cached old photo after a change.
+  return (await getDownloadURL(r)) + `&v=${Date.now()}`;
+}
+
+/* ---------- photo dialog: choose, remove background, undo ---------- */
+const photoStatus = (p, msg) => { document.querySelector(`[data-photo-status="${p}"]`).textContent = msg; };
+const bgChoice = (p) => {
+  const v = document.querySelector(`[data-bgchoice="${p}"]`).value;
+  return v === "custom" ? document.querySelector(`[data-bgcustom="${p}"]`).value : v;
+};
+function setPhoto(p, blob) {
+  state.pendingPhoto = blob;
+  $(`#${p}-photo-preview`).src = URL.createObjectURL(blob);
+}
+function resetPhoto(p) {
+  state.pendingPhoto = null;
+  state.photoOriginal = null;
+  photoStatus(p, "");
+  document.querySelector(`[data-undo-photo="${p}"]`).classList.add("hidden");
+}
+
+async function runRemoveBg(p) {
+  let source = state.photoOriginal;
+  if (!source) {
+    const url = state.editing?.photoUrl;
+    if (!url) return toast("Choose a photo first.", true);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(res.status);
+      source = await res.blob();
+      state.photoOriginal = source;
+    } catch {
+      return toast("Can't read the saved photo. Choose the photo file again, then remove the background.", true);
+    }
+  }
+  const btn = document.querySelector(`[data-rmbg="${p}"]`);
+  btn.disabled = true;
+  photoStatus(p, "Removing background… (the first time downloads the AI model, ~16 MB)");
+  try {
+    const { removeBackground } = await bgRemover();
+    setPhoto(p, await removeBackground(source, { bg: bgChoice(p) }));
+    photoStatus(p, "Background removed. Click Save to keep it.");
+    document.querySelector(`[data-undo-photo="${p}"]`).classList.remove("hidden");
+  } catch (err) {
+    photoStatus(p, "");
+    toast("Background removal failed: " + err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+for (const p of ["student", "parent"]) {
+  $(`#${p}-photo`).addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    state.photoOriginal = await resizeImage(file);
+    setPhoto(p, state.photoOriginal);
+    photoStatus(p, "");
+    document.querySelector(`[data-undo-photo="${p}"]`).classList.add("hidden");
+    if (state.settings.autoRemoveBg === "yes") runRemoveBg(p);
+    else bgRemover().then((m) => m.preload()).catch(() => {});
+  });
+  document.querySelector(`[data-rmbg="${p}"]`).addEventListener("click", () => runRemoveBg(p));
+  document.querySelector(`[data-bgchoice="${p}"]`).addEventListener("change", (e) => {
+    document.querySelector(`[data-bgcustom="${p}"]`).classList.toggle("hidden", e.target.value !== "custom");
+  });
+  document.querySelector(`[data-undo-photo="${p}"]`).addEventListener("click", (e) => {
+    if (state.photoOriginal) setPhoto(p, state.photoOriginal);
+    e.target.classList.add("hidden");
+    photoStatus(p, "Restored the original photo.");
+  });
 }
 
 /* ============================ CSV import ============================ */
@@ -475,16 +546,25 @@ $("#import-form").addEventListener("submit", async (e) => {
 });
 
 /* ============================ preview ============================ */
-function cardSides(type, rec) {
-  const s = state.settings;
-  if (type === "student") return [studentFront(rec, s), studentBack(rec, s)];
-  const kids = (rec.studentIds || []).map(studentById).filter(Boolean);
-  return [parentFront(rec, s), parentBack(rec, s, kids)];
+function cardSides(type, rec, s = state.settings, sampleKids = null) {
+  const kids = type === "parent" ? sampleKids || (rec.studentIds || []).map(studentById).filter(Boolean) : [];
+  const builtIn = type === "student"
+    ? [studentFront(rec, s), studentBack(rec, s)]
+    : [parentFront(rec, s), parentBack(rec, s, kids)];
+  const ctx = {
+    vars: buildVars(type, rec, s, kids), photoUrl: rec.photoUrl, logoUrl: s.logoUrl, children: kids,
+    color: type === "parent" ? s.parentColor : s.studentColor,
+  };
+  return ["front", "back"].map((side, i) => {
+    const tpl = state.templates[tplKey(type, side, s.orientation)];
+    return tpl?.enabled ? renderTemplate(tpl, s.orientation, type, ctx) : builtIn[i];
+  });
 }
 
 function showPreview(type, rec) {
   $("#preview-body").innerHTML = cardSides(type, rec).join("");
   $("#dlg-preview").showModal();
+  fitText($("#preview-body"));
 }
 
 /* ============================ print queue ============================ */
@@ -521,6 +601,7 @@ function renderQueue() {
         <button class="btn small danger" data-rm-type="${q.type}" data-rm-id="${esc(q.id)}">Remove</button>
       </div></div>`;
   }).join("");
+  fitText($("#queue-list"));
 }
 $("#queue-list").addEventListener("click", (e) => {
   const b = e.target.closest("[data-rm-id]");
@@ -598,6 +679,10 @@ async function printCards(items, sides, copies) {
   area.innerHTML = pages.map(wrap).join("");
   await Promise.all([...area.querySelectorAll("img")].map((img) =>
     img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
+  // The print area is hidden on screen; show it off-screen so text can be measured and shrunk to fit.
+  area.style.cssText = "display:block;position:absolute;left:-10000px;top:0";
+  fitText(area);
+  area.style.cssText = "";
   window.print();
   area.innerHTML = "";
 }
@@ -641,9 +726,9 @@ function renderSettingsPreview() {
   const demoStudent = state.students[0] || { studentId: "S-0001", fullName: "Sample Student", grade: "Grade 5", className: "A", dob: "2016-04-12", bloodType: "O+", emergencyPhone: "012 345 678" };
   const demoParent = state.parents[0] || { parentId: "P-0001", fullName: "Sample Parent", relationship: "Mother", phone: "012 345 678", studentIds: [] };
   const kids = (demoParent.studentIds || []).map(studentById).filter(Boolean);
-  $("#settings-preview").innerHTML =
-    studentFront(demoStudent, s) + studentBack(demoStudent, s) +
-    parentFront(demoParent, s) + parentBack(demoParent, s, kids.length ? kids : [demoStudent]);
+  $("#settings-preview").innerHTML = cardSides("student", demoStudent, s).join("") +
+    cardSides("parent", demoParent, s, kids.length ? kids : [demoStudent]).join("");
+  fitText($("#settings-preview"));
 }
 $("#settings-form").addEventListener("input", renderSettingsPreview);
 
@@ -675,6 +760,16 @@ $("#settings-form").addEventListener("submit", async (e) => {
   } catch (err) {
     toast("Save failed: " + err.message, true);
   }
+});
+
+/* ============================ designer ============================ */
+const designer = initDesigner({
+  state,
+  toast,
+  async saveTemplate(key, tpl) {
+    await setDoc(doc(db, "templates", key), { ...tpl, updatedAt: serverTimestamp(), updatedBy: state.user.email });
+    state.templates[key] = tpl;
+  },
 });
 
 saveQueue();

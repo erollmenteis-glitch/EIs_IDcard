@@ -34,6 +34,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Card designs made in the Designer tab.
+    match /templates/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
     // Print history is append-only.
     match /printLogs/{id} {
       allow read, create: if isStaff();

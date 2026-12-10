@@ -14,6 +14,8 @@ on a **HiTi card printer** (CS-200e, CS-220e, CS-290e and similar).
 | Students | Add, edit, delete and search students. Filter by grade. Take or upload a photo (auto-cropped to 4:5). Import from CSV. |
 | Parents | Parent / guardian / driver records linked to one or more students. The back of the card lists the children they may pick up, with photos. |
 | Cards | True CR80 size (85.6 × 54 mm), portrait or landscape. School logo, colours, QR code with the ID, a front and a back. |
+| Designer | Visual template editor for each side (student front/back, parent front/back): drag, resize and style text, photo, logo, QR code, boxes, images and the children list. Upload a full-card background image. Text uses `{placeholders}` such as `{fullName}`. Undo, grid, and live preview with real records. |
+| Photo background removal | One click removes the photo background in the browser (MediaPipe, no upload to a third party) and replaces it with white, blue, grey, a custom colour, or transparent. Can run automatically on every upload (Settings). |
 | Print queue | Batch-print many cards: front only, back only, or front + back (duplex). Set the number of copies. |
 | History | Each print is logged with who printed it and when. Each card keeps a print count. |
 | Settings | School name (plus a second language), address, logo, card colours, academic year, signatory, back text, and printer offset calibration. |
@@ -31,7 +33,11 @@ public/
   js/app.js             app logic
   js/cards.js           card templates (edit here to change the design)
   js/csv.js             CSV parser
+  js/templates.js       custom template model, default layouts, renderer
+  js/designer.js        Designer tab (drag / resize / properties)
+  js/bgremove.js        photo background removal
   vendor/qrcode.js      QR code generator (MIT)
+  vendor/mediapipe/     MediaPipe Tasks Vision + selfie segmentation model (Apache-2.0)
 firestore.rules         database security rules
 storage.rules           photo storage security rules
 firebase.json           Firebase Hosting config
@@ -108,7 +114,30 @@ Header names are not case-sensitive. See `samples/students.csv` and `samples/par
 Dates use `YYYY-MM-DD`. Rows with an ID that already exists update the existing record.
 Photos are added afterwards from each person's **Edit** dialog.
 
-## Customising the card design
+## Designing cards (Designer tab, admins)
+
+1. Pick a side: **Student front / Student back / Parent front / Parent back**. The orientation comes from Settings.
+2. Click an element to select it. Drag to move it, and drag the blue corner square to resize it.
+   Arrow keys nudge 0.1 mm (Shift: 1 mm). Delete removes the element and Ctrl+Z undoes.
+3. In the right panel, set position (mm), font, size, colour, bold, UPPERCASE, alignment, **Shrink to fit**
+   (useful for long names), fill, border, rounded corners and opacity.
+4. **Add element**: Text, Photo, Logo, QR code, Box/line, Image (e.g. a signature or stamp), Children list (parent back),
+   or **Add field** to insert one placeholder.
+5. **Background**: choose a colour or upload an image (design it at 638 × 1011 px portrait / 1011 × 638 px landscape).
+6. Tick **Use this design when printing** and click **Save design**. Unticked sides keep the built-in design.
+
+A text element whose placeholders are all empty is hidden on the card. For example, "Blood: {bloodType}"
+disappears when there is no blood type. Designs are stored in Firestore under `templates/`.
+
+## Removing photo backgrounds
+
+In a student or parent dialog, choose a photo, pick the new background (White, Light blue, Grey, Blue, Red,
+Custom or Transparent), then click **✂ Remove background**. **Undo** restores the original. Click **Save** to keep it.
+The first use downloads the AI model (~16 MB, then cached by the browser). It runs on the computer and works best
+on a person in front of a plain-ish background.
+Settings → *Remove photo background automatically on upload* makes this happen on every new photo.
+
+## Customising the built-in card design
 
 Card layouts are in `public/js/cards.js` (HTML) and `public/css/card.css` (all sizes in mm and pt).
 The Settings page shows a live preview of all four card sides.
