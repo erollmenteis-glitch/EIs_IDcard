@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>User manual – ID Card System</title>
+  <link rel="stylesheet" href="manual.css" />
+  <script>
+    // Use the school's colours from the app (remembered on this computer).
+    try {
+      const t = JSON.parse(localStorage.getItem("idcard-theme") || "null");
+      if (t && /^#[0-9a-f]{6}$/i.test(t.primary)) {
+        document.documentElement.style.setProperty("--primary", t.primary);
+        if (/^#[0-9a-f]{6}$/i.test(t.accent || "")) document.documentElement.style.setProperty("--accent", t.accent);
+      }
+      const b = JSON.parse(localStorage.getItem("idcard-brand") || "null");
+      window.__brand = b;
+    } catch {}
+  </script>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <img id="logo" alt="" hidden />
+    <div>
+      <div class="kicker" id="school">ID Card System</div>
+      <h1>User manual</h1>
+    </div>
+    <span class="spacer"></span>
+    <a class="btn" href="../">← Back to the app</a>
+    <button class="btn" onclick="window.print()">🖨 Print</button>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <details open>
+    <summary>Contents</summary>
+    <ol>
+      <li><a href="#start">Getting started</a></li>
+      <li><a href="#quick">Print your first cards</a></li>
+      <li><a href="#students">Students</a></li>
+      <li><a href="#photos">Photos</a></li>
+      <li><a href="#import">Import &amp; export</a></li>
+      <li><a href="#parents">Parents &amp; guardians</a></li>
+      <li><a href="#printing">Printing on the HiTi</a></li>
+      <li><a href="#designer">Designing cards</a></li>
+      <li><a href="#history">Print history</a></li>
+      <li><a href="#settings">Settings</a></li>
+      <li><a href="#users">Users</a></li>
+      <li><a href="#newyear">New school year checklist</a></li>
+      <li><a href="#help">Problems &amp; answers</a></li>
+    </ol>
+  </details>
+</nav>
+
+<main>
+
+<!-- ===================================================== -->
+<section id="start">
+  <h2><span class="n">1</span> Getting started</h2>
+  <p>This system keeps your students and parents, makes their ID cards and prints them on the HiTi card printer.
+    It runs in the web browser (Chrome or Edge recommended) on any computer, tablet or phone. Printing is done from a computer
+    that is connected to the HiTi printer.</p>
+
+  <h3>Sign in</h3>
+  <figure class="shot small"><img src="img/sign-in.jpg" alt="Sign-in page" loading="lazy" /></figure>
+  <ol class="steps">
+    <li>Open the system's address (for example <code>parent-card.web.app</code>).</li>
+    <li>Type your <b>email</b> and <b>password</b> and click <b>Sign in</b>.</li>
+    <li>Forgot your password? Type your email and click <b>Forgot password?</b>. A reset link is emailed to you (check the spam folder).</li>
+  </ol>
+  <p>An admin gives you your account (see <a href="#users">Users</a>). If you see "Your access to this system has been removed", ask an admin.</p>
+
+  <h3>Who can do what</h3>
+  <table class="t">
+    <tr><th>Role</th><th>Can do</th></tr>
+    <tr><td><b>Staff</b></td><td>Students, parents, print queue, printing, print history</td></tr>
+    <tr><td><b>Admin</b></td><td>Everything staff can do, plus <b>Settings</b>, <b>Designer</b>, <b>Users</b>, and deleting manual history entries</td></tr>
+  </table>
+
+  <h3>The menu</h3>
+  <p>The bar at the top has the tabs: <b>Students</b>, <b>Parents</b>, <b>Print queue</b> (the number shows how many cards are waiting),
+    <b>Designer</b>, <b>History</b>, <b>Settings</b> and <b>Users</b>. On a phone, swipe the menu sideways to see all tabs.
+    <b>Help</b> opens this manual; <b>Sign out</b> is on the right.</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="quick">
+  <h2><span class="n">2</span> Print your first cards (quick start)</h2>
+  <ol class="steps big">
+    <li><b>Check the settings</b> (admin, once): <b>Settings</b> → school name, logo, current academic year, departments → <b>Save settings</b>. See <a href="#settings">Settings</a>.</li>
+    <li><b>Add students</b>: <b>Students → + New student</b>, or <b>⬆ Import</b> an Excel file. See <a href="#students">Students</a> and <a href="#import">Import</a>.</li>
+    <li><b>Check a card</b>: click <b>Preview</b> on a student's row.</li>
+    <li><b>Queue the cards</b>: tick students (or <b>Select all</b>) and click <b>Add selected to print queue</b>.</li>
+    <li><b>Print</b>: <b>Print queue</b> → choose the printer → <b>🖨 Print to HiTi</b> → in the browser's print window choose the HiTi, then print. See <a href="#printing">Printing</a>.</li>
+    <li><b>Confirm</b>: when asked "Did the cards print correctly?", click <b>OK</b>. The cards are marked as printed and appear in <b>History</b>.</li>
+  </ol>
+</section>
+
+<!-- ===================================================== -->
+<section id="students">
+  <h2><span class="n">3</span> Students</h2>
+  <figure class="shot"><img src="img/students.jpg" alt="Students tab" loading="lazy" /></figure>
+
+  <h3>Find students</h3>
+  <ul>
+    <li><b>Search</b> by name (English or Khmer), student ID, grade or class.</li>
+    <li><b>Filters</b>: department, grade, and print status (<i>Not printed this year</i> lists who still needs a card).</li>
+    <li><b>Printed</b> column: <span class="tag ok">✓ 2026-2027</span> printed this school year, <span class="tag old">not this year</span> printed in an earlier year only, <span class="tag no">no</span> never printed.</li>
+  </ul>
+
+  <h3>Add or edit a student</h3>
+  <figure class="shot half"><img src="img/student-edit.jpg" alt="Edit student dialog" loading="lazy" /></figure>
+  <ol class="steps">
+    <li>Click <b>+ New student</b>, or <b>Edit</b> on a student's row.</li>
+    <li>Fill in <b>Student ID</b> and <b>Full name</b> (required). <b>Name (second language)</b> is the Khmer name.</li>
+    <li><b>Department 1 (main)</b>: department, grade/level and class. A student who also studies in a second program (for example Khmer and International) fills in <b>Department 2</b> too. Both appear on the card.</li>
+    <li>Add the photo (see <a href="#photos">Photos</a>), phones, and <b>Valid until</b> if this card needs a date different from the school year's.</li>
+    <li>Click <b>Save</b>.</li>
+  </ol>
+  <p class="note">The student ID can't be changed after saving. To change it, delete the student and add them again.</p>
+
+  <h3>Row buttons</h3>
+  <table class="t">
+    <tr><td><b>Preview</b></td><td>Shows the front and back of the card.</td></tr>
+    <tr><td><b>+ Queue</b></td><td>Adds the card to the print queue.</td></tr>
+    <tr><td><b>Family</b></td><td>Shows the <b>Family pickup card</b>: the student on the front, all their parents on the back.</td></tr>
+    <tr><td><b>Edit / Delete</b></td><td>Change or remove the student.</td></tr>
+  </table>
+  <figure class="shot half"><img src="img/student-card.jpg" alt="Student card preview" loading="lazy" /></figure>
+</section>
+
+<!-- ===================================================== -->
+<section id="photos">
+  <h2><span class="n">4</span> Photos</h2>
+  <p>In a student's or parent's Edit window:</p>
+  <ul>
+    <li><b>Choose file</b>: pick a photo. It is cropped to the card's photo shape (for example a circle) automatically.</li>
+    <li><b>Move and zoom</b>: drag the photo in its frame, use the slider or the mouse wheel. <b>Reset</b> puts it back in the centre.</li>
+    <li><b>⛶ Crop</b>: choose exactly which part of the photo to use. Drag the box or its corners, then <b>Apply crop</b>.</li>
+    <li><b>✂ Remove background</b>: pick a background colour (white, light blue, … or transparent) and click it. <b>Undo</b> brings the original back.
+      It works on the computer itself; the first time it downloads a small AI model and takes a few seconds.</li>
+  </ul>
+  <p class="tip">Best results: the face looking at the camera, a plain background, good light. Photos from a phone are fine.</p>
+  <p>The photo shape (portrait, square, rounded, circle, oval) is set in <b>Settings → Card design</b>.</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="import">
+  <h2><span class="n">5</span> Import &amp; export (Excel)</h2>
+  <h3>Import many students or parents at once</h3>
+  <figure class="shot"><img src="img/import.jpg" alt="Import preview" loading="lazy" /></figure>
+  <ol class="steps">
+    <li>On <b>Students</b> (or <b>Parents</b>) click <b>⬆ Import</b>.</li>
+    <li>Click <b>⬇ Excel template</b> to get a file with the right columns, or use your school's own export: columns like
+      <i>Student Id, Student Name, Student EnName, Program 1, Grade 1, Program 2, Grade 2, Photo, Phone 1, Enrollment status</i> are recognised.</li>
+    <li>Choose the file. A <b>preview</b> shows what will happen: new, updated, skipped rows, and warnings. Nothing is saved yet.</li>
+    <li>Choose what to do with IDs that already exist: <b>Update them</b> or <b>Skip them</b>.</li>
+    <li>Click <b>Import</b>.</li>
+  </ol>
+  <ul>
+    <li><b>Photo</b> column: a web link to the photo. It is downloaded during the import. Google Drive files must be shared as "Anyone with the link".</li>
+    <li>Rows with <b>Enrollment status</b> "Withdrawn" are skipped.</li>
+    <li>Empty cells never erase information already saved.</li>
+    <li>Dates may be <code>2015-03-14</code>, <code>14/03/2015</code> or an Excel date. A phone number missing its leading 0 gets it back.</li>
+    <li>Parents: <b>Student Ids</b> links the parent to their children (several IDs separated by <code>;</code>).
+      <b>Plate Number</b> may hold several plates, one per line or separated by <code>;</code>.</li>
+  </ul>
+
+  <h3>Export</h3>
+  <p>Click <b>⬇ Export</b>, choose all records or only those matching the current search/filters, and Excel or CSV.
+    The export uses the same columns as the import, so you can correct data in Excel and import it back.</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="parents">
+  <h2><span class="n">6</span> Parents &amp; guardians</h2>
+  <figure class="shot"><img src="img/parents.jpg" alt="Parents tab" loading="lazy" /></figure>
+
+  <h3>Add or edit a parent</h3>
+  <figure class="shot half"><img src="img/parent-edit.jpg" alt="Edit parent dialog" loading="lazy" /></figure>
+  <ol class="steps">
+    <li><b>+ New parent</b> (or <b>Edit</b>). Fill in <b>Parent ID</b>, <b>Full name</b>, the Khmer name and <b>Relationship</b> (Father, Mother, Guardian, Driver, Other).</li>
+    <li><b>Children</b>: type a student's name or ID and click them to link. A parent can pick up several children.</li>
+    <li><b>Vehicles / plate numbers (ស្លាកលេខឡាន)</b>: <b>+ Add vehicle</b>, then type, province and plate.
+      <br>Quick way: copy a list such as
+      <pre>ស្លាកលេខឡាន:
+- ភ្នំពេញ 2CE-8833
+- ប.មានជ័យ 2A-9366</pre>
+      and paste it into a <b>Plate number</b> box: one row is filled for each plate.</li>
+    <li>Add the photo and click <b>Save</b>.</li>
+  </ol>
+  <p class="note">The card shows the first 3 plates. All plates are kept and can be searched (type <code>2a9366</code> in the Parents search).</p>
+
+  <h3>Two parents on one card</h3>
+  <figure class="shot half"><img src="img/parent-card.jpg" alt="Parent card with father and mother" loading="lazy" /></figure>
+  <p>With <b>Settings → Card design → Parents per card: 2 parents per card</b> (the default), parents of the same child share one card:
+    the father with the mother first, then other parents two by two. The Parents list shows "👪 Card with …".</p>
+  <ul>
+    <li>To choose the partner yourself, use <b>Share card with</b> in the Edit window (or <i>Own card</i> for a card of their own).</li>
+    <li>Adding either parent to the queue prints the shared card once, and counts it for both.</li>
+  </ul>
+
+  <h3>Family pickup card</h3>
+  <p>One card per <b>student</b>, with all the people allowed to pick them up on the back (photo, relationship, phone, plates).
+    On <b>Students</b>, tick the students and click <b>+ Family cards</b>, or click <b>Family</b> on a row to preview.
+    Parents must be linked to the student (their <b>Children</b>) to appear.</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="printing">
+  <h2><span class="n">7</span> Printing on the HiTi</h2>
+  <figure class="shot"><img src="img/print-queue.jpg" alt="Print queue" loading="lazy" /></figure>
+
+  <h3>Steps</h3>
+  <ol class="steps">
+    <li>Add cards to the queue (from Students or Parents). Open <b>Print queue</b> to check them; <b>Remove</b> takes one out.</li>
+    <li>Choose <b>Sides</b> (front + back for a two-sided printer, or one side), <b>Copies</b>, and the <b>Printer</b> you are printing on
+      (it is recorded in History; each computer remembers its printer).</li>
+    <li>Click <b>🖨 Print to HiTi</b>. The browser's print window opens.</li>
+    <li>In the print window:
+      <table class="t">
+        <tr><td>Destination / Printer</td><td>your <b>HiTi</b> printer</td></tr>
+        <tr><td>Paper size</td><td><b>CR80</b> / ID card (or "Card 54 × 86 mm")</td></tr>
+        <tr><td>Margins</td><td><b>None</b></td></tr>
+        <tr><td>Scale</td><td><b>100%</b> (not "Fit to page")</td></tr>
+        <tr><td>Options</td><td>tick <b>Background graphics</b> (otherwise the coloured parts don't print)</td></tr>
+      </table>
+    </li>
+    <li>Print. Then answer the question <b>"Did the cards print correctly?"</b>: <b>OK</b> records them as printed and empties the queue;
+      <b>Cancel</b> keeps the queue so you can try again.</li>
+  </ol>
+  <p class="tip">Two-sided cards: turn on <b>duplex</b> (two-sided printing) in the HiTi driver's <i>Printing preferences</i> on the computer once.
+    Chrome remembers the paper, margins and background setting after the first print.</p>
+  <p>If the print is a little off-centre, an admin can nudge it in <b>Settings → Printer calibration</b>.</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="designer">
+  <h2><span class="n">8</span> Designing cards (admin)</h2>
+  <figure class="shot"><img src="img/designer.jpg" alt="Designer" loading="lazy" /></figure>
+  <p>The built-in card designs work without changes. The <b>Designer</b> lets you make your own layout for each card side.</p>
+  <ol class="steps">
+    <li>Pick the side at the top left: Student front/back, Parent front/back, <b>2-parent front</b> (cards shared by two parents), Family front/back.</li>
+    <li><b>Add element</b>: text, photo, logo, QR code, box/line, image, children list or parents list.
+      Text can contain fields in curly brackets, for example <code>{fullName}</code>, <code>{studentId}</code>, <code>{study1}</code>, <code>{plates}</code>.
+      The list of fields is on the right.</li>
+    <li>Click an element to change it: drag to move, drag the corner square to resize, arrow keys to nudge, <b>Delete</b> to remove, <b>Ctrl+Z</b> to undo.</li>
+    <li><b>Background</b>: a colour or an image (design it at 638 × 1011 px for portrait cards).</li>
+    <li><b>Preview with</b> a real student or parent to check long names.</li>
+    <li>Tick <b>Use this design when printing</b> and click <b>Save design</b>. Untick it to go back to the built-in design.</li>
+  </ol>
+</section>
+
+<!-- ===================================================== -->
+<section id="history">
+  <h2><span class="n">9</span> Print history</h2>
+  <figure class="shot"><img src="img/history.jpg" alt="History tab" loading="lazy" /></figure>
+  <ul>
+    <li>Every print is listed with the date, school year, card type, person, sides, <b>printer</b> and who printed it.</li>
+    <li><b>Search</b> by name, card ID or note. <b>Filter</b> by academic year, printer and card type. The counter shows how many entries and cards match.</li>
+  </ul>
+  <h3>Add a print by hand</h3>
+  <figure class="shot half"><img src="img/history-manual.jpg" alt="Add a print by hand" loading="lazy" /></figure>
+  <p>For a card printed outside the system (or a print that wasn't recorded): <b>+ Add manual entry</b>, pick the card type and person,
+    the date, printer, sides, copies and a note (for example "Reprint – lost card"). <b>Count as printed</b> also updates the person's
+    Printed column. Manual entries are marked <span class="tag old">manual</span>; only admins can delete them.
+    Prints recorded by the system can't be changed or deleted.</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="settings">
+  <h2><span class="n">10</span> Settings (admin)</h2>
+  <figure class="shot"><img src="img/settings.jpg" alt="Settings tab" loading="lazy" /></figure>
+  <p>Change what you need and click <b>Save settings</b> (the button stays at the bottom of the screen). The preview at the bottom shows the cards with your changes.</p>
+  <table class="t">
+    <tr><td><b>School</b></td><td>Name (English and Khmer), address, phone, website, <b>logo</b>.</td></tr>
+    <tr><td><b>App colours</b></td><td><i>Follow logo colours</i> (default), <i>Choose my own</i>, or <i>Classic blue</i>. <b>Use logo colours on cards too</b> copies them to the card colours.</td></tr>
+    <tr><td><b>Printer calibration</b></td><td>Horizontal / vertical offset (mm) if prints are off-centre; bleed; and the list of <b>Card printers</b> (one per line).</td></tr>
+    <tr><td><b>Academic years</b></td><td>The school years with start, end and "cards valid until" dates. The <b>current</b> year is printed on cards. See below.</td></tr>
+    <tr><td><b>Departments</b></td><td>Programs such as International (INT) and Khmer (KH): name, short label printed on the card, second-language name, optional card colour.</td></tr>
+    <tr><td><b>Card design</b></td><td>Portrait or landscape, card colours, photo shapes, <b>Parents per card</b> (1 or 2), automatic background removal, signatory name, card back texts.</td></tr>
+  </table>
+  <figure class="shot half"><img src="img/settings-years.jpg" alt="Academic years" loading="lazy" /></figure>
+</section>
+
+<!-- ===================================================== -->
+<section id="users">
+  <h2><span class="n">11</span> Users (admin)</h2>
+  <figure class="shot"><img src="img/users.jpg" alt="Users tab" loading="lazy" /></figure>
+  <ol class="steps">
+    <li><b>Users → + Add user</b>: name, email and role (<b>Staff</b> or <b>Admin</b>). A password is suggested; click <b>Add user</b>.</li>
+    <li>Give the person the email and password. They can change the password with <b>Forgot password?</b> on the sign-in page.</li>
+  </ol>
+  <ul>
+    <li>Change a role with the menu on the user's row. <b>Remove access</b> blocks sign-in at once (<b>Give access</b> restores it).</li>
+    <li><b>Send password reset</b> emails the person a link to set a new password.</li>
+    <li>You can't remove your own access or change your own role, so there is always an admin.</li>
+  </ul>
+</section>
+
+<!-- ===================================================== -->
+<section id="newyear">
+  <h2><span class="n">12</span> New school year checklist</h2>
+  <ol class="steps big">
+    <li><b>Settings → Academic years → + Add next year</b> (for example 2027-2028). Check the dates.</li>
+    <li>Select the new year as <b>Current</b> and click <b>Save settings</b>. If asked, let the system clear old "valid until" dates so cards show the new date.</li>
+    <li>Update the students: <b>⬇ Export</b> the list, change grades/classes in Excel, then <b>⬆ Import</b> it back (or import your school system's new class lists). Withdrawn students are skipped.</li>
+    <li>On <b>Students</b>, filter <b>Not printed this year</b>, tick <b>Select all</b>, <b>Add selected to print queue</b>, and print in batches.</li>
+    <li>Do the same on <b>Parents</b>.</li>
+    <li>Check <b>History</b> filtered by the new year.</li>
+  </ol>
+</section>
+
+<!-- ===================================================== -->
+<section id="help">
+  <h2><span class="n">13</span> Problems &amp; answers</h2>
+  <dl class="faq">
+    <dt>The coloured parts of the card are white when printed.</dt>
+    <dd>In the print window, open <i>More settings</i> and tick <b>Background graphics</b>.</dd>
+
+    <dt>The card prints too small, too big, or on two pages.</dt>
+    <dd>Paper size must be <b>CR80 / ID card</b>, margins <b>None</b>, scale <b>100%</b>. Make sure the HiTi driver also uses the CR80 card size.</dd>
+
+    <dt>The print is a little off-centre.</dt>
+    <dd>Settings → Printer calibration: change the horizontal or vertical offset by 0.5 mm at a time and print a test card.</dd>
+
+    <dt>Only one side printed.</dt>
+    <dd>Choose <b>Front + back</b> in the Print queue and turn on duplex in the HiTi driver's printing preferences.</dd>
+
+    <dt>Khmer text looks broken.</dt>
+    <dd>Use Chrome or Edge and reload the page. The system includes its own Khmer font, so no installation is needed.</dd>
+
+    <dt>Photos from the import didn't download.</dt>
+    <dd>The import lists the failed rows and why. Google Drive photos must be shared as "Anyone with the link". Other websites may block downloads;
+      add those photos in the student's Edit window.</dd>
+
+    <dt>"Remove background" is slow or the result isn't clean.</dt>
+    <dd>The first use downloads the AI model (a few seconds). Busy backgrounds or several people in the photo give weaker results: crop to the face first, or use <b>Undo</b>.</dd>
+
+    <dt>A parent doesn't appear on the family card or the parent card back is empty.</dt>
+    <dd>Link the parent to the student: Parent → Edit → <b>Children</b>.</dd>
+
+    <dt>The wrong parents share a card.</dt>
+    <dd>Parent → Edit → <b>Share card with</b>: choose the right partner, or <i>Own card</i>.</dd>
+
+    <dt>I printed a card but it isn't marked as printed.</dt>
+    <dd>You answered <b>Cancel</b> to "Did the cards print correctly?". Print again, or record it with <b>History → + Add manual entry</b>.</dd>
+
+    <dt>I can't see Settings, Designer or Users.</dt>
+    <dd>These are for admins. Ask an admin to change your role.</dd>
+  </dl>
+</section>
+
+<footer class="foot">ID Card System · User manual</footer>
+</main>
+</div>
+
+<script>
+  const b = window.__brand;
+  if (b?.name) document.getElementById("school").textContent = b.name;
+  if (b?.logo) { const l = document.getElementById("logo"); l.src = b.logo; l.hidden = false; }
+  // Click a screenshot to see it full size.
+  document.querySelectorAll(".shot img").forEach((img) => img.addEventListener("click", () => window.open(img.src, "_blank")));
+  // Close the contents list on phones after choosing a section.
+  document.querySelectorAll(".toc a").forEach((a) => a.addEventListener("click", () => {
+    if (matchMedia("(max-width: 900px)").matches) a.closest("details").open = false;
+  }));
+  if (matchMedia("(max-width: 900px)").matches) document.querySelector(".toc details").open = false;
+</script>
+</body>
+</html>

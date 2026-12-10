@@ -275,3 +275,7 @@ A parent can have several vehicles, each with a **type** (Car, Motorbike, …), 
 - **Printer:** choose the printer in the **Print queue** (the list comes from **Settings → Printer calibration → Card printers**, or type any name). Each computer remembers its printer. Every print records it.
 - **History tab:** search by name, card ID or note, and filter by academic year, printer and card type. The count shows how many entries and cards match.
 - **+ Add manual entry:** record a card printed outside the system (person, date and time, printer, sides, copies, note). *Count as printed* also updates the person's Printed column. Manual entries are marked "manual"; admins can delete them. Recorded prints can't be edited or deleted.
+
+## User manual
+
+The manual for school staff is at `public/manual/index.html` (in the app: **❓ Help** in the top bar, or **User manual** on the sign-in page). It uses the school's logo and colours, works on phones, and prints one section per page (**🖨 Print** → Save as PDF to share it). The screenshots in `public/manual/img/` use invented sample names.

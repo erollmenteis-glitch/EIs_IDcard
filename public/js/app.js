@@ -820,7 +820,7 @@ async function buildImportPreview() {
       ${plan.withdrawn ? `<span class="pill">${plan.withdrawn} withdrawn (skipped)</span>` : ""}
       ${nPhotos ? `<span class="pill new">${nPhotos} photo links</span>` : ""}
       ${errs.length ? `<span class="pill err">${errs.length} skipped / errors</span>` : ""}
-      ${warns.length ? `<span class="pill warn">${warns.length} warnings</span>` : ""}
+      ${warns.length ? `<span class="pill warn">${warns.length} warning${warns.length === 1 ? "" : "s"}</span>` : ""}
     </div>
     <p class="cols-map">Columns: ${plan.columns.filter((c) => !c.exportOnly).map((c) => c.field
       ? `<code>${esc(c.header)}</code>`
