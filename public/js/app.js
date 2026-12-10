@@ -5,7 +5,7 @@ import {
   query, orderBy, limit, serverTimestamp, writeBatch,
 } from "./firebase.js";
 import { esc, fmtDate, studentFront, studentBack, parentFront, parentBack, pageSize } from "./cards.js";
-import { parseCsv } from "./csv.js";
+import { SPEC, readTable, prepareImport, exportRecords, downloadTemplate } from "./importexport.js";
 import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
 import { initDesigner, fileToDataUrl } from "./designer.js";
 
@@ -146,6 +146,14 @@ $("#nav").addEventListener("click", (e) => {
 });
 
 /* ============================ students ============================ */
+function filteredStudents() {
+  const q = $("#student-search").value.trim().toLowerCase();
+  const g = $("#student-grade-filter").value;
+  return state.students.filter((s) =>
+    (!g || s.grade === g) &&
+    (!q || [s.studentId, s.fullName, s.fullNameLocal, s.grade, s.className].join(" ").toLowerCase().includes(q)));
+}
+
 function renderStudents() {
   const q = $("#student-search").value.trim().toLowerCase();
   const g = $("#student-grade-filter").value;
@@ -153,9 +161,7 @@ function renderStudents() {
   const sel = $("#student-grade-filter");
   sel.innerHTML = `<option value="">All grades</option>` + grades.map((x) => `<option ${x === g ? "selected" : ""}>${esc(x)}</option>`).join("");
 
-  const rows = state.students.filter((s) =>
-    (!g || s.grade === g) &&
-    (!q || [s.studentId, s.fullName, s.fullNameLocal, s.grade, s.className].join(" ").toLowerCase().includes(q)));
+  const rows = filteredStudents();
 
   $("#student-rows").innerHTML = rows.map((s) => `
     <tr data-id="${esc(s._id)}">
@@ -250,13 +256,18 @@ $("#dlg-student").addEventListener("close", async () => {
 /* ============================ parents ============================ */
 const studentById = (id) => state.students.find((s) => s._id === id);
 
-function renderParents() {
+function filteredParents() {
   const q = $("#parent-search").value.trim().toLowerCase();
-  const rows = state.parents.filter((p) => {
+  return state.parents.filter((p) => {
     if (!q) return true;
     const kids = (p.studentIds || []).map((id) => studentById(id)?.fullName || "").join(" ");
     return [p.parentId, p.fullName, p.fullNameLocal, p.phone, p.relationship, kids].join(" ").toLowerCase().includes(q);
   });
+}
+
+function renderParents() {
+  const q = $("#parent-search").value.trim().toLowerCase();
+  const rows = filteredParents();
   $("#parent-rows").innerHTML = rows.map((p) => `
     <tr data-id="${esc(p._id)}">
       <td><input type="checkbox" class="row-check" /></td>
@@ -548,71 +559,146 @@ for (const p of ["student", "parent"]) {
   });
 }
 
-/* ============================ CSV import ============================ */
-const IMPORT = {
-  student: {
-    title: "Import students",
-    help: "CSV header row: studentId, fullName, fullNameLocal, gender, dob (YYYY-MM-DD), grade, className, bloodType, emergencyPhone, validUntil. Existing IDs are updated.",
-    idField: "studentId",
-    collection: "students",
-    fields: ["studentId", "fullName", "fullNameLocal", "gender", "dob", "grade", "className", "bloodType", "emergencyPhone", "validUntil"],
-  },
-  parent: {
-    title: "Import parents",
-    help: "CSV header row: parentId, fullName, fullNameLocal, relationship, phone, validUntil, studentIds (student IDs separated by ; ). Existing IDs are updated.",
-    idField: "parentId",
-    collection: "parents",
-    fields: ["parentId", "fullName", "fullNameLocal", "relationship", "phone", "validUntil", "studentIds"],
-  },
-};
+/* ============================ import / export ============================ */
 let importType = "student";
+let importPlan = null;
+
 function openImport(type) {
   importType = type;
-  $("#import-title").textContent = IMPORT[type].title;
-  $("#import-help").textContent = IMPORT[type].help;
+  importPlan = null;
+  $("#import-title").textContent = `Import ${SPEC[type].label.toLowerCase()} (Excel or CSV)`;
   $("#import-file").value = "";
+  $("#import-preview").innerHTML = "";
   $("#import-result").textContent = "";
+  $("#btn-import-run").disabled = true;
+  $("#btn-import-run").textContent = "Import";
   $("#dlg-import").showModal();
 }
 $("#btn-student-import").addEventListener("click", () => openImport("student"));
 $("#btn-parent-import").addEventListener("click", () => openImport("parent"));
+document.querySelectorAll("[data-template]").forEach((b) =>
+  b.addEventListener("click", () => downloadTemplate(importType, b.dataset.template)));
+
+async function buildImportPreview() {
+  const file = $("#import-file").files[0];
+  importPlan = null;
+  $("#btn-import-run").disabled = true;
+  $("#import-result").textContent = "";
+  if (!file) { $("#import-preview").innerHTML = ""; return; }
+  let table;
+  try {
+    table = await readTable(file);
+  } catch (err) {
+    $("#import-preview").innerHTML = `<p class="error">${esc(err.message)}</p>`;
+    return;
+  }
+  const list = importType === "student" ? state.students : state.parents;
+  const plan = prepareImport(importType, table, {
+    existing: new Map(list.map((r) => [r._id, r])),
+    studentIds: new Set(state.students.map((s) => s._id)),
+  });
+  const skip = $("#import-mode").value === "skip";
+  const toWrite = plan.records.filter((r) => r.isNew || !skip);
+  const nNew = plan.records.filter((r) => r.isNew).length;
+  const nUpd = plan.records.length - nNew;
+  const errs = plan.issues.filter((i) => i.level === "error");
+  const warns = plan.issues.filter((i) => i.level === "warn");
+  const fields = SPEC[importType].fields;
+  const shown = plan.records.slice(0, 50);
+  const cell = (v) => esc(Array.isArray(v) ? v.join("; ") : v ?? "");
+
+  $("#import-preview").innerHTML = `
+    <div class="import-summary">
+      <span class="pill">${table.rows.length} rows in file</span>
+      <span class="pill new">${nNew} new</span>
+      <span class="pill upd">${nUpd} existing ${skip ? "(will be skipped)" : "(will be updated)"}</span>
+      ${errs.length ? `<span class="pill err">${errs.length} skipped / errors</span>` : ""}
+      ${warns.length ? `<span class="pill warn">${warns.length} warnings</span>` : ""}
+    </div>
+    <p class="cols-map">Columns: ${plan.columns.filter((c) => !c.exportOnly).map((c) => c.field
+      ? `<code>${esc(c.header)}</code>`
+      : `<code class="unk" title="not imported">${esc(c.header)} ✕</code>`).join(" ")}
+      ${plan.unknownColumns.length ? `<br><span class="muted">Columns marked ✕ are not recognised and will be ignored.</span>` : ""}</p>
+    ${plan.issues.length ? `<ul class="issues">${plan.issues.slice(0, 200).map((i) =>
+      `<li class="${i.level}">${i.row ? `Row ${i.row}: ` : ""}${esc(i.msg)}</li>`).join("")}</ul>` : ""}
+    ${shown.length ? `<div class="preview-table"><table class="grid">
+      <thead><tr><th>Row</th><th></th>${fields.map((f) => `<th>${esc(f.header)}</th>`).join("")}</tr></thead>
+      <tbody>${shown.map((r) => `<tr><td>${r.row}</td>
+        <td>${r.isNew ? '<span class="tag">new</span>' : '<span class="tag no">update</span>'}</td>
+        ${fields.map((f) => `<td>${cell(r.data[f.key])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      ${plan.records.length > shown.length ? `<p class="muted small">Showing the first ${shown.length} of ${plan.records.length}.</p>` : ""}` : ""}`;
+  importPlan = { ...plan, toWrite };
+  $("#btn-import-run").disabled = !toWrite.length;
+  $("#btn-import-run").textContent = toWrite.length ? `Import ${toWrite.length}` : "Import";
+}
+$("#import-file").addEventListener("change", buildImportPreview);
+$("#import-mode").addEventListener("change", buildImportPreview);
 
 $("#import-form").addEventListener("submit", async (e) => {
   if (e.submitter?.value !== "import") return;
   e.preventDefault();
-  const file = $("#import-file").files[0];
-  if (!file) return ($("#import-result").textContent = "Choose a CSV file.");
-  const cfg = IMPORT[importType];
-  const rows = parseCsv(await file.text());
-  const lower = Object.fromEntries(cfg.fields.map((f) => [f.toLowerCase(), f]));
-  let ok = 0, skipped = 0;
-  const docs = [];
-  for (const raw of rows) {
-    const d = {};
-    for (const [k, v] of Object.entries(raw)) {
-      const f = lower[k.trim().toLowerCase().replace(/[\s_]/g, "")];
-      if (f && v !== "") d[f] = v.trim();
-    }
-    if (!d[cfg.idField] || !d.fullName) { skipped++; continue; }
-    if (importType === "parent") {
-      d.studentIds = (d.studentIds || "").split(/[;|]/).map((x) => x.trim()).filter(Boolean).map(safeId);
-    }
-    d.updatedAt = serverTimestamp();
-    docs.push([safeId(d[cfg.idField]), d]);
-  }
+  if (!importPlan?.toWrite.length) return;
+  const col = SPEC[importType].collection;
+  const docs = importPlan.toWrite;
+  $("#btn-import-run").disabled = true;
+  let ok = 0;
   try {
     for (let i = 0; i < docs.length; i += 400) {
       const batch = writeBatch(db);
-      for (const [id, d] of docs.slice(i, i + 400)) batch.set(doc(db, cfg.collection, id), d, { merge: true });
+      for (const r of docs.slice(i, i + 400)) {
+        const data = { ...r.data, updatedAt: serverTimestamp() };
+        if (r.isNew) data.createdAt = serverTimestamp();
+        batch.set(doc(db, col, r.id), data, { merge: true });
+      }
       await batch.commit();
       ok += Math.min(400, docs.length - i);
       $("#import-result").textContent = `Imported ${ok} / ${docs.length}…`;
     }
-    $("#import-result").textContent = `Done: ${ok} imported, ${skipped} skipped (missing ID or name).`;
+    const nNew = docs.filter((r) => r.isNew).length;
+    $("#import-result").textContent = `✔ Done: ${nNew} added, ${docs.length - nNew} updated.`;
+    importPlan = null;
+    $("#import-file").value = "";
+    $("#btn-import-run").textContent = "Import";
     await loadAll();
   } catch (err) {
-    $("#import-result").textContent = "Import failed: " + err.message;
+    $("#import-result").textContent = `Import stopped after ${ok} records: ${err.message}`;
+    $("#btn-import-run").disabled = false;
   }
+});
+
+let exportType = "student";
+const selectedIds = (type) =>
+  $$(`#${type}-rows tr`).filter((tr) => tr.querySelector(".row-check").checked).map((tr) => tr.dataset.id);
+
+function openExport(type) {
+  exportType = type;
+  const label = SPEC[type].label.toLowerCase();
+  const all = type === "student" ? state.students : state.parents;
+  const filtered = type === "student" ? filteredStudents() : filteredParents();
+  const selected = selectedIds(type).length;
+  $("#export-title").textContent = `Export ${label}`;
+  $("#export-scope").innerHTML = `
+    <option value="all">All ${label} (${all.length})</option>
+    ${filtered.length !== all.length ? `<option value="filtered" selected>Current search / filter (${filtered.length})</option>` : ""}
+    ${selected ? `<option value="selected" selected>Selected rows (${selected})</option>` : ""}`;
+  $("#dlg-export").returnValue = "";
+  $("#dlg-export").showModal();
+}
+$("#btn-student-export").addEventListener("click", () => openExport("student"));
+$("#btn-parent-export").addEventListener("click", () => openExport("parent"));
+$("#dlg-export").addEventListener("close", () => {
+  if ($("#dlg-export").returnValue !== "export") return;
+  const type = exportType;
+  const scope = $("#export-scope").value;
+  let recs = type === "student" ? state.students : state.parents;
+  if (scope === "filtered") recs = type === "student" ? filteredStudents() : filteredParents();
+  if (scope === "selected") {
+    const ids = new Set(selectedIds(type));
+    recs = recs.filter((r) => ids.has(r._id));
+  }
+  if (!recs.length) return toast("Nothing to export.", true);
+  exportRecords(type, recs, $("#export-format").value, { studentById });
+  toast(`Exported ${recs.length} ${SPEC[type].label.toLowerCase()}.`);
 });
 
 /* ============================ preview ============================ */

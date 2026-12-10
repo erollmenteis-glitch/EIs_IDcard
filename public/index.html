@@ -47,7 +47,8 @@
           <input type="search" id="student-search" placeholder="Search name, ID, class…" />
           <select id="student-grade-filter"><option value="">All grades</option></select>
           <span class="spacer"></span>
-          <button class="btn" id="btn-student-import">Import CSV</button>
+          <button class="btn" id="btn-student-import">⬆ Import</button>
+          <button class="btn" id="btn-student-export">⬇ Export</button>
           <button class="btn" id="btn-student-queue">Add selected to print queue</button>
           <button class="btn primary" id="btn-student-add">+ New student</button>
         </div>
@@ -58,7 +59,7 @@
           </tr></thead>
           <tbody id="student-rows"></tbody>
         </table>
-        <p id="student-empty" class="muted center hidden">No students yet. Add one or import a CSV.</p>
+        <p id="student-empty" class="muted center hidden">No students yet. Add one or import an Excel / CSV file.</p>
       </section>
 
       <!-- Parents -->
@@ -66,7 +67,8 @@
         <div class="toolbar">
           <input type="search" id="parent-search" placeholder="Search name, ID, phone, child…" />
           <span class="spacer"></span>
-          <button class="btn" id="btn-parent-import">Import CSV</button>
+          <button class="btn" id="btn-parent-import">⬆ Import</button>
+          <button class="btn" id="btn-parent-export">⬇ Export</button>
           <button class="btn" id="btn-parent-queue">Add selected to print queue</button>
           <button class="btn primary" id="btn-parent-add">+ New parent</button>
         </div>
@@ -305,15 +307,53 @@
     </form>
   </dialog>
 
-  <dialog id="dlg-import" class="no-print">
+  <dialog id="dlg-import" class="no-print wide-dialog">
     <form method="dialog" id="import-form">
-      <h2 id="import-title">Import CSV</h2>
-      <p class="muted" id="import-help"></p>
-      <input type="file" id="import-file" accept=".csv,text/csv" />
+      <h2 id="import-title">Import</h2>
+      <ol class="steps muted small">
+        <li>Download the template (or use your own sheet: column names are matched automatically).</li>
+        <li>Choose the Excel (.xlsx) or CSV file and check the preview.</li>
+        <li>Click <b>Import</b>.</li>
+      </ol>
+      <div class="row wrap">
+        <button type="button" class="btn small" data-template="xlsx">⬇ Excel template</button>
+        <button type="button" class="btn small" data-template="csv">⬇ CSV template</button>
+      </div>
+      <div class="row wrap import-opts">
+        <label>File <input type="file" id="import-file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" /></label>
+        <label>Existing IDs
+          <select id="import-mode">
+            <option value="update">Update them with the file's values</option>
+            <option value="skip">Skip them (add new only)</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted small">Empty cells never erase existing information.</p>
+      <div id="import-preview"></div>
       <p id="import-result"></p>
       <div class="dialog-actions">
         <button value="cancel" class="btn">Close</button>
-        <button value="import" class="btn primary">Import</button>
+        <button value="import" class="btn primary" id="btn-import-run" disabled>Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-export" class="no-print">
+    <form method="dialog" id="export-form">
+      <h2 id="export-title">Export</h2>
+      <label>Which records
+        <select id="export-scope"></select>
+      </label>
+      <label>Format
+        <select id="export-format">
+          <option value="xlsx">Excel (.xlsx)</option>
+          <option value="csv">CSV (UTF-8)</option>
+        </select>
+      </label>
+      <p class="muted small">The export uses the same columns as the import template, so you can edit it in Excel and import it back.</p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn">Cancel</button>
+        <button value="export" class="btn primary">Export</button>
       </div>
     </form>
   </dialog>

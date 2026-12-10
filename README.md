@@ -34,6 +34,8 @@ public/
   js/app.js             app logic
   js/cards.js           card templates (edit here to change the design)
   js/csv.js             CSV parser
+  js/xlsx.js            small built-in Excel (.xlsx) reader/writer
+  js/importexport.js    import/export: column matching, validation, files
   js/templates.js       custom template model, default layouts, renderer
   js/designer.js        Designer tab (drag / resize / properties)
   js/bgremove.js        photo background removal
@@ -102,16 +104,29 @@ Or serve `public/` with any static server, e.g. `python3 -m http.server -d publi
 **Calibration:** if the print is shifted or shows a thin white edge, change *Settings → Printer calibration*.
 Move it with horizontal/vertical offset (mm). Set bleed to 101–102% to print edge to edge.
 
-## CSV import
+## Import and export (Excel / CSV)
 
-Header names are not case-sensitive. See `samples/students.csv` and `samples/parents.csv`.
+**Export:** on the Students or Parents tab, click **⬇ Export** and choose:
+- which records: all, the current search/filter, or the ticked rows
+- format: **Excel (.xlsx)** or **CSV (UTF-8, opens in Excel with Khmer text intact)**
 
-- **Students:** `studentId, fullName, fullNameLocal, gender, dob, grade, className, bloodType, emergencyPhone, validUntil`
-- **Parents:** `parentId, fullName, fullNameLocal, relationship, phone, validUntil, studentIds`
-  (`studentIds` = student IDs separated by `;`)
+The export has the same columns as the import template, plus read-only columns (Printed, Last Printed,
+Has Photo, and for parents Children Names). Those columns are ignored when the file is imported again.
 
-Dates use `YYYY-MM-DD`. Rows with an ID that already exists update the existing record.
-Photos are added afterwards from each person's **Edit** dialog.
+**Import:** click **⬆ Import**, download the **Excel template** (or use your own sheet), choose the file, check the preview,
+then click **Import**.
+- Column names are matched automatically. For example "Student ID", "studentId" and "student_id" all work, as do
+  common names such as "Name", "Sex", "DOB", "Class", "Khmer Name", "Mobile" and "Children".
+- Dates: Excel date cells, `YYYY-MM-DD`, `DD/MM/YYYY` (day first) or `14 Mar 2015`.
+- Gender: Male/Female, M/F.
+- Parents: `Student IDs` holds the children's student IDs, separated by `;`.
+- Existing IDs are **updated** (or **skipped**, if you choose so). Empty cells never erase existing information.
+- The preview shows new and updated rows, skipped rows (no ID or no name), bad dates, duplicate IDs in the file,
+  and student IDs that don't exist yet.
+- Old `.xls` files are not supported. In Excel use *Save As → Excel Workbook (.xlsx)*.
+- Photos are not part of the file. Add them from each person's **Edit** dialog.
+
+Example files: `samples/students.csv`, `samples/parents.csv`.
 
 ## Designing cards (Designer tab, admins)
 
