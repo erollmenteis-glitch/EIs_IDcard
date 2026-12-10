@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Only signed-in users listed in /staff/{uid} can use the system.
+// Create the first staff document by hand in the Firebase console (see README).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isStaff() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isStaff()
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Staff can read their own record; only admins manage staff.
+    match /staff/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /students/{id} {
+      allow read, write: if isStaff();
+    }
+
+    match /parents/{id} {
+      allow read, write: if isStaff();
+    }
+
+    match /settings/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // Print history is append-only.
+    match /printLogs/{id} {
+      allow read, create: if isStaff();
+      allow update, delete: if false;
+    }
+  }
+}

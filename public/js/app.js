@@ -1,0 +1,680 @@
+import {
+  configured, auth, db, storage,
+  onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
+  collection, doc, getDoc, getDocs, setDoc, deleteDoc,
+  query, orderBy, limit, serverTimestamp, writeBatch,
+  ref, uploadBytes, getDownloadURL,
+} from "./firebase.js";
+import { esc, fmtDate, studentFront, studentBack, parentFront, parentBack, pageSize } from "./cards.js";
+import { parseCsv } from "./csv.js";
+
+/* ============================ state ============================ */
+const DEFAULT_SETTINGS = {
+  schoolName: "Your School Name",
+  schoolNameLocal: "",
+  address: "",
+  phone: "",
+  website: "",
+  logoUrl: "",
+  orientation: "portrait",
+  studentColor: "#1d4ed8",
+  parentColor: "#b45309",
+  academicYear: "2026-2027",
+  defaultValidUntil: "2027-07-31",
+  signatory: "Principal",
+  studentBackText: "",
+  parentBackText: "",
+  offsetX: 0,
+  offsetY: 0,
+  bleed: 100,
+};
+
+const state = {
+  user: null,
+  settings: { ...DEFAULT_SETTINGS },
+  students: [],
+  parents: [],
+  queue: JSON.parse(localStorage.getItem("printQueue") || "[]"), // [{type:'student'|'parent', id}]
+  editing: null,
+  pendingPhoto: null,
+  parentChildren: [],
+};
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+function toast(msg, isErr = false) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "toast" + (isErr ? " err" : "");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.add("hidden"), 3500);
+}
+
+const safeId = (v) => String(v).trim().replace(/[\/#?\[\]]/g, "-");
+
+/* ============================ auth ============================ */
+if (!configured) $("#config-warning").classList.remove("hidden");
+
+$("#login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  $("#login-error").textContent = "";
+  try {
+    await signInWithEmailAndPassword(auth, f.get("email"), f.get("password"));
+  } catch (err) {
+    $("#login-error").textContent = err.code === "auth/invalid-credential" ? "Wrong email or password." : err.message;
+  }
+});
+
+$("#btn-reset").addEventListener("click", async () => {
+  const email = $("#login-form").email.value;
+  if (!email) return ($("#login-error").textContent = "Type your email first.");
+  try {
+    await sendPasswordResetEmail(auth, email);
+    toast("Password reset email sent.");
+  } catch (err) {
+    $("#login-error").textContent = err.message;
+  }
+});
+
+$("#btn-logout").addEventListener("click", () => signOut(auth));
+
+onAuthStateChanged(auth, async (user) => {
+  state.user = user;
+  if (!user) {
+    $("#view-app").classList.add("hidden");
+    $("#view-login").classList.remove("hidden");
+    return;
+  }
+  try {
+    const staff = await getDoc(doc(db, "staff", user.uid));
+    if (!staff.exists()) throw new Error("not-staff");
+    state.role = staff.data().role || "staff";
+  } catch {
+    $("#login-error").textContent = `This account is not registered as staff. Ask an admin to add UID ${user.uid} to the "staff" collection.`;
+    await signOut(auth);
+    return;
+  }
+  $("#view-login").classList.add("hidden");
+  $("#view-app").classList.remove("hidden");
+  $("#user-email").textContent = `${user.email} (${state.role})`;
+  await loadAll();
+});
+
+async function loadAll() {
+  try {
+    const [s, st, pa] = await Promise.all([
+      getDoc(doc(db, "settings", "school")),
+      getDocs(collection(db, "students")),
+      getDocs(collection(db, "parents")),
+    ]);
+    state.settings = { ...DEFAULT_SETTINGS, ...(s.exists() ? s.data() : {}) };
+    state.students = st.docs.map((d) => ({ _id: d.id, ...d.data() })).sort(byName);
+    state.parents = pa.docs.map((d) => ({ _id: d.id, ...d.data() })).sort(byName);
+  } catch (err) {
+    toast("Could not load data: " + err.message, true);
+  }
+  $("#brand-name").textContent = state.settings.schoolName;
+  renderStudents();
+  renderParents();
+  renderQueue();
+  fillSettingsForm();
+}
+const byName = (a, b) => String(a.fullName || "").localeCompare(String(b.fullName || ""));
+
+/* ============================ tabs ============================ */
+$("#nav").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-tab]");
+  if (!b) return;
+  $$("#nav button").forEach((x) => x.classList.toggle("active", x === b));
+  $$(".tab").forEach((t) => t.classList.toggle("hidden", t.id !== "tab-" + b.dataset.tab));
+  if (b.dataset.tab === "history") loadHistory();
+  if (b.dataset.tab === "print") renderQueue();
+  if (b.dataset.tab === "settings") renderSettingsPreview();
+});
+
+/* ============================ students ============================ */
+function renderStudents() {
+  const q = $("#student-search").value.trim().toLowerCase();
+  const g = $("#student-grade-filter").value;
+  const grades = [...new Set(state.students.map((s) => s.grade).filter(Boolean))].sort();
+  const sel = $("#student-grade-filter");
+  sel.innerHTML = `<option value="">All grades</option>` + grades.map((x) => `<option ${x === g ? "selected" : ""}>${esc(x)}</option>`).join("");
+
+  const rows = state.students.filter((s) =>
+    (!g || s.grade === g) &&
+    (!q || [s.studentId, s.fullName, s.fullNameLocal, s.grade, s.className].join(" ").toLowerCase().includes(q)));
+
+  $("#student-rows").innerHTML = rows.map((s) => `
+    <tr data-id="${esc(s._id)}">
+      <td><input type="checkbox" class="row-check" /></td>
+      <td>${s.photoUrl ? `<img class="thumb" src="${esc(s.photoUrl)}" alt="" />` : `<div class="thumb"></div>`}</td>
+      <td>${esc(s.studentId)}</td>
+      <td><b>${esc(s.fullName)}</b>${s.fullNameLocal ? `<br><span class="muted">${esc(s.fullNameLocal)}</span>` : ""}</td>
+      <td>${esc([s.grade, s.className].filter(Boolean).join(" / "))}</td>
+      <td>${fmtDate(s.validUntil || state.settings.defaultValidUntil)}</td>
+      <td>${s.printCount ? `<span class="tag">${s.printCount}×</span>` : `<span class="tag no">no</span>`}</td>
+      <td class="actions">
+        <button class="btn small" data-act="preview">Preview</button>
+        <button class="btn small" data-act="queue">+ Queue</button>
+        <button class="btn small" data-act="edit">Edit</button>
+        <button class="btn small danger" data-act="delete">Delete</button>
+      </td>
+    </tr>`).join("");
+  $("#student-empty").classList.toggle("hidden", state.students.length > 0);
+  $("#student-check-all").checked = false;
+}
+$("#student-search").addEventListener("input", renderStudents);
+$("#student-grade-filter").addEventListener("change", renderStudents);
+$("#student-check-all").addEventListener("change", (e) => $$("#student-rows .row-check").forEach((c) => (c.checked = e.target.checked)));
+
+$("#student-rows").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const id = btn.closest("tr").dataset.id;
+  const st = state.students.find((s) => s._id === id);
+  switch (btn.dataset.act) {
+    case "edit": return openStudent(st);
+    case "queue": addToQueue("student", [id]); return;
+    case "preview": return showPreview("student", st);
+    case "delete":
+      if (!confirm(`Delete student ${st.fullName}?`)) return;
+      await deleteDoc(doc(db, "students", id));
+      state.students = state.students.filter((s) => s._id !== id);
+      removeFromQueue("student", id);
+      renderStudents();
+      toast("Student deleted.");
+  }
+});
+
+$("#btn-student-add").addEventListener("click", () => openStudent(null));
+$("#btn-student-queue").addEventListener("click", () => {
+  const ids = $$("#student-rows tr").filter((tr) => tr.querySelector(".row-check").checked).map((tr) => tr.dataset.id);
+  if (!ids.length) return toast("Select students first.", true);
+  addToQueue("student", ids);
+});
+
+function openStudent(st) {
+  state.editing = st;
+  state.pendingPhoto = null;
+  $("#dlg-student").returnValue = "";
+  const f = $("#student-form");
+  f.reset();
+  $("#student-form-title").textContent = st ? "Edit student" : "New student";
+  for (const el of f.elements) if (el.name) el.value = st?.[el.name] ?? "";
+  if (!st) f.validUntil.value = state.settings.defaultValidUntil || "";
+  f.studentId.readOnly = !!st;
+  $("#student-photo-preview").src = st?.photoUrl || "";
+  $("#student-photo").value = "";
+  $("#dlg-student").showModal();
+}
+
+$("#student-photo").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  state.pendingPhoto = await resizeImage(file);
+  $("#student-photo-preview").src = URL.createObjectURL(state.pendingPhoto);
+});
+
+$("#dlg-student").addEventListener("close", async () => {
+  if ($("#dlg-student").returnValue !== "save") return;
+  const f = $("#student-form");
+  const data = Object.fromEntries(new FormData(f).entries());
+  data.studentId = data.studentId.trim();
+  const id = state.editing?._id || safeId(data.studentId);
+  if (!state.editing && state.students.some((s) => s._id === id)) {
+    toast(`Student ID ${data.studentId} already exists.`, true);
+    return;
+  }
+  try {
+    if (state.pendingPhoto) data.photoUrl = await uploadPhoto("students", id, state.pendingPhoto);
+    data.updatedAt = serverTimestamp();
+    if (!state.editing) data.createdAt = serverTimestamp();
+    await setDoc(doc(db, "students", id), data, { merge: true });
+    const merged = { ...(state.editing || {}), ...data, _id: id };
+    state.students = [...state.students.filter((s) => s._id !== id), merged].sort(byName);
+    renderStudents();
+    toast("Student saved.");
+  } catch (err) {
+    toast("Save failed: " + err.message, true);
+  }
+});
+
+/* ============================ parents ============================ */
+const studentById = (id) => state.students.find((s) => s._id === id);
+
+function renderParents() {
+  const q = $("#parent-search").value.trim().toLowerCase();
+  const rows = state.parents.filter((p) => {
+    if (!q) return true;
+    const kids = (p.studentIds || []).map((id) => studentById(id)?.fullName || "").join(" ");
+    return [p.parentId, p.fullName, p.fullNameLocal, p.phone, p.relationship, kids].join(" ").toLowerCase().includes(q);
+  });
+  $("#parent-rows").innerHTML = rows.map((p) => `
+    <tr data-id="${esc(p._id)}">
+      <td><input type="checkbox" class="row-check" /></td>
+      <td>${p.photoUrl ? `<img class="thumb" src="${esc(p.photoUrl)}" alt="" />` : `<div class="thumb"></div>`}</td>
+      <td>${esc(p.parentId)}</td>
+      <td><b>${esc(p.fullName)}</b>${p.fullNameLocal ? `<br><span class="muted">${esc(p.fullNameLocal)}</span>` : ""}</td>
+      <td>${esc(p.relationship)}</td>
+      <td>${esc(p.phone)}</td>
+      <td>${(p.studentIds || []).map((id) => esc(studentById(id)?.fullName || id)).join("<br>")}</td>
+      <td>${p.printCount ? `<span class="tag">${p.printCount}×</span>` : `<span class="tag no">no</span>`}</td>
+      <td class="actions">
+        <button class="btn small" data-act="preview">Preview</button>
+        <button class="btn small" data-act="queue">+ Queue</button>
+        <button class="btn small" data-act="edit">Edit</button>
+        <button class="btn small danger" data-act="delete">Delete</button>
+      </td>
+    </tr>`).join("");
+  $("#parent-empty").classList.toggle("hidden", state.parents.length > 0);
+  $("#parent-check-all").checked = false;
+}
+$("#parent-search").addEventListener("input", renderParents);
+$("#parent-check-all").addEventListener("change", (e) => $$("#parent-rows .row-check").forEach((c) => (c.checked = e.target.checked)));
+
+$("#parent-rows").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const id = btn.closest("tr").dataset.id;
+  const p = state.parents.find((x) => x._id === id);
+  switch (btn.dataset.act) {
+    case "edit": return openParent(p);
+    case "queue": addToQueue("parent", [id]); return;
+    case "preview": return showPreview("parent", p);
+    case "delete":
+      if (!confirm(`Delete parent ${p.fullName}?`)) return;
+      await deleteDoc(doc(db, "parents", id));
+      state.parents = state.parents.filter((x) => x._id !== id);
+      removeFromQueue("parent", id);
+      renderParents();
+      toast("Parent deleted.");
+  }
+});
+
+$("#btn-parent-add").addEventListener("click", () => openParent(null));
+$("#btn-parent-queue").addEventListener("click", () => {
+  const ids = $$("#parent-rows tr").filter((tr) => tr.querySelector(".row-check").checked).map((tr) => tr.dataset.id);
+  if (!ids.length) return toast("Select parents first.", true);
+  addToQueue("parent", ids);
+});
+
+function openParent(p) {
+  state.editing = p;
+  state.pendingPhoto = null;
+  state.parentChildren = [...(p?.studentIds || [])];
+  $("#dlg-parent").returnValue = "";
+  const f = $("#parent-form");
+  f.reset();
+  $("#parent-form-title").textContent = p ? "Edit parent / guardian" : "New parent / guardian";
+  for (const el of f.elements) if (el.name) el.value = p?.[el.name] ?? (el.tagName === "SELECT" ? el.options[0].value : "");
+  if (!p) f.validUntil.value = state.settings.defaultValidUntil || "";
+  f.parentId.readOnly = !!p;
+  $("#parent-photo-preview").src = p?.photoUrl || "";
+  $("#parent-photo").value = "";
+  $("#parent-child-search").value = "";
+  $("#parent-child-results").innerHTML = "";
+  renderChildChips();
+  $("#dlg-parent").showModal();
+}
+
+function renderChildChips() {
+  $("#parent-children").innerHTML = state.parentChildren.map((id) => {
+    const s = studentById(id);
+    return `<span class="chip">${esc(s ? `${s.fullName} (${s.studentId})` : id)}<button type="button" data-rm="${esc(id)}">×</button></span>`;
+  }).join("");
+}
+$("#parent-children").addEventListener("click", (e) => {
+  const id = e.target.dataset.rm;
+  if (!id) return;
+  state.parentChildren = state.parentChildren.filter((x) => x !== id);
+  renderChildChips();
+});
+$("#parent-child-search").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  const hits = q ? state.students.filter((s) =>
+    !state.parentChildren.includes(s._id) &&
+    [s.studentId, s.fullName, s.fullNameLocal].join(" ").toLowerCase().includes(q)).slice(0, 8) : [];
+  $("#parent-child-results").innerHTML = hits.map((s) =>
+    `<div data-id="${esc(s._id)}">${esc(s.fullName)} — ${esc(s.studentId)} ${esc([s.grade, s.className].filter(Boolean).join(" / "))}</div>`).join("");
+});
+$("#parent-child-search").addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+$("#parent-child-results").addEventListener("click", (e) => {
+  const id = e.target.closest("[data-id]")?.dataset.id;
+  if (!id) return;
+  state.parentChildren.push(id);
+  $("#parent-child-search").value = "";
+  $("#parent-child-results").innerHTML = "";
+  renderChildChips();
+});
+
+$("#parent-photo").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  state.pendingPhoto = await resizeImage(file);
+  $("#parent-photo-preview").src = URL.createObjectURL(state.pendingPhoto);
+});
+
+$("#dlg-parent").addEventListener("close", async () => {
+  if ($("#dlg-parent").returnValue !== "save") return;
+  const f = $("#parent-form");
+  const data = Object.fromEntries(new FormData(f).entries());
+  data.parentId = data.parentId.trim();
+  data.studentIds = state.parentChildren;
+  const id = state.editing?._id || safeId(data.parentId);
+  if (!state.editing && state.parents.some((p) => p._id === id)) {
+    toast(`Parent ID ${data.parentId} already exists.`, true);
+    return;
+  }
+  try {
+    if (state.pendingPhoto) data.photoUrl = await uploadPhoto("parents", id, state.pendingPhoto);
+    data.updatedAt = serverTimestamp();
+    if (!state.editing) data.createdAt = serverTimestamp();
+    await setDoc(doc(db, "parents", id), data, { merge: true });
+    const merged = { ...(state.editing || {}), ...data, _id: id };
+    state.parents = [...state.parents.filter((p) => p._id !== id), merged].sort(byName);
+    renderParents();
+    toast("Parent saved.");
+  } catch (err) {
+    toast("Save failed: " + err.message, true);
+  }
+});
+
+/* ============================ photos ============================ */
+// Crop to 4:5 portrait and scale to 600×750 JPEG, enough for 300 dpi on the card.
+function resizeImage(file, w = 600, h = 750) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const target = w / h;
+      let sw = img.width, sh = img.height, sx = 0, sy = 0;
+      if (sw / sh > target) { sw = sh * target; sx = (img.width - sw) / 2; }
+      else { sh = sw / target; sy = (img.height - sh) / 4; } // keep the face: crop more from the bottom
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error("resize failed"))), "image/jpeg", 0.9);
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function uploadPhoto(folder, id, blob) {
+  const r = ref(storage, `${folder}/${id}.jpg`);
+  await uploadBytes(r, blob, { contentType: blob.type || "image/jpeg" });
+  return getDownloadURL(r);
+}
+
+/* ============================ CSV import ============================ */
+const IMPORT = {
+  student: {
+    title: "Import students",
+    help: "CSV header row: studentId, fullName, fullNameLocal, gender, dob (YYYY-MM-DD), grade, className, bloodType, emergencyPhone, validUntil. Existing IDs are updated.",
+    idField: "studentId",
+    collection: "students",
+    fields: ["studentId", "fullName", "fullNameLocal", "gender", "dob", "grade", "className", "bloodType", "emergencyPhone", "validUntil"],
+  },
+  parent: {
+    title: "Import parents",
+    help: "CSV header row: parentId, fullName, fullNameLocal, relationship, phone, validUntil, studentIds (student IDs separated by ; ). Existing IDs are updated.",
+    idField: "parentId",
+    collection: "parents",
+    fields: ["parentId", "fullName", "fullNameLocal", "relationship", "phone", "validUntil", "studentIds"],
+  },
+};
+let importType = "student";
+function openImport(type) {
+  importType = type;
+  $("#import-title").textContent = IMPORT[type].title;
+  $("#import-help").textContent = IMPORT[type].help;
+  $("#import-file").value = "";
+  $("#import-result").textContent = "";
+  $("#dlg-import").showModal();
+}
+$("#btn-student-import").addEventListener("click", () => openImport("student"));
+$("#btn-parent-import").addEventListener("click", () => openImport("parent"));
+
+$("#import-form").addEventListener("submit", async (e) => {
+  if (e.submitter?.value !== "import") return;
+  e.preventDefault();
+  const file = $("#import-file").files[0];
+  if (!file) return ($("#import-result").textContent = "Choose a CSV file.");
+  const cfg = IMPORT[importType];
+  const rows = parseCsv(await file.text());
+  const lower = Object.fromEntries(cfg.fields.map((f) => [f.toLowerCase(), f]));
+  let ok = 0, skipped = 0;
+  const docs = [];
+  for (const raw of rows) {
+    const d = {};
+    for (const [k, v] of Object.entries(raw)) {
+      const f = lower[k.trim().toLowerCase().replace(/[\s_]/g, "")];
+      if (f && v !== "") d[f] = v.trim();
+    }
+    if (!d[cfg.idField] || !d.fullName) { skipped++; continue; }
+    if (importType === "parent") {
+      d.studentIds = (d.studentIds || "").split(/[;|]/).map((x) => x.trim()).filter(Boolean).map(safeId);
+    }
+    d.updatedAt = serverTimestamp();
+    docs.push([safeId(d[cfg.idField]), d]);
+  }
+  try {
+    for (let i = 0; i < docs.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const [id, d] of docs.slice(i, i + 400)) batch.set(doc(db, cfg.collection, id), d, { merge: true });
+      await batch.commit();
+      ok += Math.min(400, docs.length - i);
+      $("#import-result").textContent = `Imported ${ok} / ${docs.length}…`;
+    }
+    $("#import-result").textContent = `Done: ${ok} imported, ${skipped} skipped (missing ID or name).`;
+    await loadAll();
+  } catch (err) {
+    $("#import-result").textContent = "Import failed: " + err.message;
+  }
+});
+
+/* ============================ preview ============================ */
+function cardSides(type, rec) {
+  const s = state.settings;
+  if (type === "student") return [studentFront(rec, s), studentBack(rec, s)];
+  const kids = (rec.studentIds || []).map(studentById).filter(Boolean);
+  return [parentFront(rec, s), parentBack(rec, s, kids)];
+}
+
+function showPreview(type, rec) {
+  $("#preview-body").innerHTML = cardSides(type, rec).join("");
+  $("#dlg-preview").showModal();
+}
+
+/* ============================ print queue ============================ */
+function saveQueue() {
+  localStorage.setItem("printQueue", JSON.stringify(state.queue));
+  $("#queue-count").textContent = state.queue.length;
+}
+function addToQueue(type, ids) {
+  let n = 0;
+  for (const id of ids) {
+    if (!state.queue.some((q) => q.type === type && q.id === id)) { state.queue.push({ type, id }); n++; }
+  }
+  saveQueue();
+  toast(`${n} card(s) added to print queue (${state.queue.length} total).`);
+}
+function removeFromQueue(type, id) {
+  state.queue = state.queue.filter((q) => !(q.type === type && q.id === id));
+  saveQueue();
+}
+const resolveQueue = () => state.queue.map((q) => ({
+  ...q, rec: (q.type === "student" ? state.students : state.parents).find((r) => r._id === q.id),
+})).filter((q) => q.rec);
+
+function renderQueue() {
+  saveQueue();
+  const items = resolveQueue();
+  $("#queue-empty").classList.toggle("hidden", items.length > 0);
+  $("#queue-list").innerHTML = items.map((q) => {
+    const [front, back] = cardSides(q.type, q.rec);
+    return `<div class="queue-item">
+      <div class="pair">${front}${back}</div>
+      <div class="meta">
+        <span><b>${esc(q.rec.fullName)}</b> · ${q.type}</span>
+        <button class="btn small danger" data-rm-type="${q.type}" data-rm-id="${esc(q.id)}">Remove</button>
+      </div></div>`;
+  }).join("");
+}
+$("#queue-list").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rm-id]");
+  if (!b) return;
+  removeFromQueue(b.dataset.rmType, b.dataset.rmId);
+  renderQueue();
+});
+$("#btn-queue-clear").addEventListener("click", () => {
+  if (!state.queue.length || !confirm("Clear the print queue?")) return;
+  state.queue = [];
+  renderQueue();
+});
+
+$("#btn-print").addEventListener("click", async () => {
+  const items = resolveQueue();
+  if (!items.length) return toast("Print queue is empty.", true);
+  const sides = $("#print-sides").value;
+  const copies = Math.max(1, Math.min(10, +$("#print-copies").value || 1));
+  await printCards(items, sides, copies);
+
+  if (!confirm(`Did the ${items.length} card(s) print correctly?\n\nOK = record as printed and clear the queue.\nCancel = keep the queue.`)) return;
+  try {
+    const batch = writeBatch(db);
+    for (const q of items) {
+      const col = q.type === "student" ? "students" : "parents";
+      const printCount = (q.rec.printCount || 0) + copies;
+      batch.update(doc(db, col, q.id), { printCount, lastPrintedAt: serverTimestamp() });
+      q.rec.printCount = printCount;
+      batch.set(doc(collection(db, "printLogs")), {
+        type: q.type,
+        refId: q.id,
+        cardId: q.rec.studentId || q.rec.parentId,
+        name: q.rec.fullName,
+        sides,
+        copies,
+        printedBy: state.user.email,
+        printedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    state.queue = [];
+    renderQueue();
+    renderStudents();
+    renderParents();
+    toast("Print recorded.");
+  } catch (err) {
+    toast("Could not record print: " + err.message, true);
+  }
+});
+
+async function printCards(items, sides, copies) {
+  const s = state.settings;
+  const { w, h } = pageSize(s);
+  const ox = +s.offsetX || 0, oy = +s.offsetY || 0, scale = (+s.bleed || 100) / 100;
+  const pages = [];
+  for (const q of items) {
+    const [front, back] = cardSides(q.type, q.rec);
+    for (let c = 0; c < copies; c++) {
+      if (sides !== "back") pages.push(front);
+      if (sides !== "front") pages.push(back);
+    }
+  }
+  const wrap = (html) => `<div class="print-page" style="width:${w}mm;height:${h}mm">
+    <div style="transform:translate(${ox}mm,${oy}mm) scale(${scale});transform-origin:center">${html}</div></div>`;
+
+  let pageStyle = $("#page-style");
+  if (!pageStyle) {
+    pageStyle = document.createElement("style");
+    pageStyle.id = "page-style";
+    document.head.appendChild(pageStyle);
+  }
+  pageStyle.textContent = `@page { size: ${w}mm ${h}mm; margin: 0; }`;
+
+  const area = $("#print-area");
+  area.innerHTML = pages.map(wrap).join("");
+  await Promise.all([...area.querySelectorAll("img")].map((img) =>
+    img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; })));
+  window.print();
+  area.innerHTML = "";
+}
+
+/* ============================ history ============================ */
+async function loadHistory() {
+  const tb = $("#history-rows");
+  tb.innerHTML = `<tr><td colspan="6" class="muted">Loading…</td></tr>`;
+  try {
+    const snap = await getDocs(query(collection(db, "printLogs"), orderBy("printedAt", "desc"), limit(300)));
+    tb.innerHTML = snap.docs.map((d) => {
+      const x = d.data();
+      const when = x.printedAt?.toDate ? x.printedAt.toDate().toLocaleString() : "";
+      return `<tr><td>${esc(when)}</td><td>${esc(x.type)}</td><td>${esc(x.cardId)}</td><td>${esc(x.name)}</td>
+        <td>${esc(x.sides)}${x.copies > 1 ? ` ×${x.copies}` : ""}</td><td>${esc(x.printedBy)}</td></tr>`;
+    }).join("") || `<tr><td colspan="6" class="muted">No prints yet.</td></tr>`;
+  } catch (err) {
+    tb.innerHTML = `<tr><td colspan="6" class="error">${esc(err.message)}</td></tr>`;
+  }
+}
+
+/* ============================ settings ============================ */
+function fillSettingsForm() {
+  const f = $("#settings-form");
+  for (const el of f.elements) if (el.name) el.value = state.settings[el.name] ?? "";
+  const lp = $("#logo-preview");
+  lp.src = state.settings.logoUrl || "";
+  lp.classList.toggle("hidden", !state.settings.logoUrl);
+  const admin = state.role === "admin";
+  for (const el of f.elements) el.disabled = !admin;
+}
+
+function readSettingsForm() {
+  const data = Object.fromEntries(new FormData($("#settings-form")).entries());
+  for (const k of ["offsetX", "offsetY", "bleed"]) data[k] = Number(data[k]) || DEFAULT_SETTINGS[k];
+  return { ...state.settings, ...data };
+}
+
+function renderSettingsPreview() {
+  const s = readSettingsForm();
+  const demoStudent = state.students[0] || { studentId: "S-0001", fullName: "Sample Student", grade: "Grade 5", className: "A", dob: "2016-04-12", bloodType: "O+", emergencyPhone: "012 345 678" };
+  const demoParent = state.parents[0] || { parentId: "P-0001", fullName: "Sample Parent", relationship: "Mother", phone: "012 345 678", studentIds: [] };
+  const kids = (demoParent.studentIds || []).map(studentById).filter(Boolean);
+  $("#settings-preview").innerHTML =
+    studentFront(demoStudent, s) + studentBack(demoStudent, s) +
+    parentFront(demoParent, s) + parentBack(demoParent, s, kids.length ? kids : [demoStudent]);
+}
+$("#settings-form").addEventListener("input", renderSettingsPreview);
+
+$("#logo-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const r = ref(storage, `school/logo`);
+    await uploadBytes(r, file, { contentType: file.type });
+    state.settings.logoUrl = await getDownloadURL(r);
+    $("#logo-preview").src = state.settings.logoUrl;
+    $("#logo-preview").classList.remove("hidden");
+    renderSettingsPreview();
+    toast("Logo uploaded. Click Save settings to keep it.");
+  } catch (err) {
+    toast("Logo upload failed: " + err.message, true);
+  }
+});
+
+$("#settings-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = readSettingsForm();
+  try {
+    await setDoc(doc(db, "settings", "school"), { ...data, updatedAt: serverTimestamp() });
+    state.settings = data;
+    $("#brand-name").textContent = data.schoolName;
+    renderStudents(); renderParents();
+    toast("Settings saved.");
+  } catch (err) {
+    toast("Save failed: " + err.message, true);
+  }
+});
+
+saveQueue();

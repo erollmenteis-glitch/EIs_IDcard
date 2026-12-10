@@ -1,0 +1,3 @@
+parentId,fullName,fullNameLocal,relationship,phone,validUntil,studentIds
+P-0001,Daniel Kim,,Father,012 345 678,2027-07-31,S-0001
+P-0002,Ana Lopez,,Mother,098 765 432,2027-07-31,S-0002

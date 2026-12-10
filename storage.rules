@@ -1,0 +1,21 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isStaff() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/staff/$(request.auth.uid));
+    }
+
+    // Student / parent photos and school logo: images up to 5 MB.
+    match /{folder}/{file} {
+      allow read: if isStaff();
+      allow write: if isStaff()
+        && folder in ['students', 'parents', 'school']
+        && (request.resource == null
+            || (request.resource.size < 5 * 1024 * 1024
+                && request.resource.contentType.matches('image/.*')));
+    }
+  }
+}
