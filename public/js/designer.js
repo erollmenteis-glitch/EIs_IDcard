@@ -128,7 +128,25 @@ export function initDesigner(api) {
   }
 
   /* ---------- rendering ---------- */
+  // On narrow screens, shrink the canvas so the whole card fits (until the user moves the zoom slider).
+  function fitZoom() {
+    if (d.userZoom) return;
+    const wrap = $(".d-stage-wrap");
+    if (!wrap || !wrap.clientWidth) return;
+    const { w } = cardSize(orientation());
+    const cs = getComputedStyle(wrap);
+    const avail = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const z = Math.max(0.6, Math.min(2.2, Math.floor((avail / (w * PX_PER_MM)) * 20) / 20));
+    if (z !== d.zoom) { d.zoom = z; $("#d-zoom").value = z; }
+  }
+  let fitTimer;
+  window.addEventListener("resize", () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(() => { if (d.tpl && $("#tab-designer") && !$("#tab-designer").classList.contains("hidden")) { const z = d.zoom; fitZoom(); if (z !== d.zoom) render(); } }, 150);
+  });
+
   function render() {
+    fitZoom();
     const { w, h } = cardSize(orientation());
     const html = renderTemplate(d.tpl, orientation(), d.type, context(), true);
     const stage = $("#d-stage");
@@ -367,7 +385,7 @@ export function initDesigner(api) {
 
   $("#d-sample").addEventListener("change", loadSampleAndRender);
   $("#d-grid").addEventListener("change", render);
-  $("#d-zoom").addEventListener("input", (ev) => { d.zoom = +ev.target.value; render(); });
+  $("#d-zoom").addEventListener("input", (ev) => { d.userZoom = true; d.zoom = +ev.target.value; render(); });
   $("#d-enabled").addEventListener("change", (ev) => change(() => { d.tpl.enabled = ev.target.checked; }));
   $("#d-bgcolor").addEventListener("input", (ev) => change(() => { d.tpl.bgColor = ev.target.value; }));
   $("#d-bgimage").addEventListener("change", async (ev) => {

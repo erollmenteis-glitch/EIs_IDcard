@@ -157,6 +157,19 @@ async function loadAll() {
 }
 const byName = (a, b) => String(a.fullName || "").localeCompare(String(b.fullName || ""));
 
+/* ---------- table labels for the phone layout ----------
+   On small screens each table row is shown as a card; every cell gets its column name as a label. */
+function labelTable(table) {
+  const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+  for (const tr of table.querySelectorAll("tbody tr")) {
+    [...tr.children].forEach((td, i) => { if (heads[i] && !td.hasAttribute("colspan")) td.dataset.label = heads[i]; });
+  }
+}
+new MutationObserver((muts) => {
+  const tables = new Set(muts.map((m) => m.target.closest?.("table.grid")).filter(Boolean));
+  tables.forEach(labelTable);
+}).observe(document.body, { childList: true, subtree: true });
+
 /* ============================ tabs ============================ */
 $("#nav").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-tab]");
@@ -225,7 +238,7 @@ function renderStudents() {
       <td>${esc(s.studentId)}</td>
       <td><b>${esc(s.fullName)}</b>${s.fullNameLocal ? `<br><span class="muted">${esc(s.fullNameLocal)}</span>` : ""}</td>
       <td>${studies(s, state.settings).map((x) => `<div class="study-line"><span class="dept-dot" style="background:${esc(x.color || "transparent")}"></span>${
-        x.department ? `<b>${esc(x.department)}</b> ` : ""}${esc(x.gradeClass)}</div>`).join("")}</td>
+        x.department ? `<b title="${esc(x.department)}">${esc(x.short)}</b> ` : ""}${esc(x.gradeClass)}</div>`).join("")}</td>
       <td>${fmtDate(s.validUntil || state.settings.defaultValidUntil)}</td>
       <td>${printTag(s)}</td>
       <td class="actions">
