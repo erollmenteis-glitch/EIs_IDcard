@@ -1,6 +1,6 @@
 // Firebase web app config for project "parent-card".
 // Firebase console → Project settings → General → Your apps → Web app.
-// These values are not secret: access is protected by firestore.rules and storage.rules.
+// These values are not secret: access is protected by firestore.rules.
 export const firebaseConfig = {
   apiKey: "AIzaSyBpfIn4YzTTnX8aWzyWJjpMUZ5JvkeapNI",
   authDomain: "parent-card.firebaseapp.com",

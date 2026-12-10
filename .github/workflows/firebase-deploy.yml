@@ -65,11 +65,11 @@ jobs:
           fi
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d.get('type')=='service_account', 'not a service account key'; print('Service account:', d['client_email'])" "$RUNNER_TEMP/sa.json"
-      - name: Deploy hosting, Firestore rules and Storage rules
+      - name: Deploy hosting and Firestore rules
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
         run: |
           npx --yes firebase-tools@latest deploy \
-            --only hosting,firestore,storage \
+            --only hosting,firestore \
             --project "${{ vars.FIREBASE_PROJECT_ID || 'parent-card' }}" \
             --non-interactive

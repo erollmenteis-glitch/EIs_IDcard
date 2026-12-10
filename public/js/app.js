@@ -1,14 +1,13 @@
 import {
-  configured, auth, db, storage,
+  configured, auth, db,
   onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
   collection, doc, getDoc, getDocs, setDoc, deleteDoc,
   query, orderBy, limit, serverTimestamp, writeBatch,
-  ref, uploadBytes, getDownloadURL,
 } from "./firebase.js";
 import { esc, fmtDate, studentFront, studentBack, parentFront, parentBack, pageSize } from "./cards.js";
 import { parseCsv } from "./csv.js";
 import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
-import { initDesigner } from "./designer.js";
+import { initDesigner, fileToDataUrl } from "./designer.js";
 
 // Background removal loads a 16 MB model, so only fetch it when first used.
 let bgModule = null;
@@ -161,7 +160,7 @@ function renderStudents() {
   $("#student-rows").innerHTML = rows.map((s) => `
     <tr data-id="${esc(s._id)}">
       <td><input type="checkbox" class="row-check" /></td>
-      <td>${s.photoUrl ? `<img class="thumb" src="${esc(s.photoUrl)}" alt="" />` : `<div class="thumb"></div>`}</td>
+      <td>${s.thumb ? `<img class="thumb" src="${esc(s.thumb)}" alt="" />` : `<div class="thumb"></div>`}</td>
       <td>${esc(s.studentId)}</td>
       <td><b>${esc(s.fullName)}</b>${s.fullNameLocal ? `<br><span class="muted">${esc(s.fullNameLocal)}</span>` : ""}</td>
       <td>${esc([s.grade, s.className].filter(Boolean).join(" / "))}</td>
@@ -193,6 +192,7 @@ $("#student-rows").addEventListener("click", async (e) => {
     case "delete":
       if (!confirm(`Delete student ${st.fullName}?`)) return;
       await deleteDoc(doc(db, "students", id));
+      deleteDoc(doc(db, "photos", photoKey("student", id))).catch(() => {});
       state.students = state.students.filter((s) => s._id !== id);
       removeFromQueue("student", id);
       renderStudents();
@@ -217,7 +217,7 @@ function openStudent(st) {
   for (const el of f.elements) if (el.name) el.value = st?.[el.name] ?? "";
   if (!st) f.validUntil.value = state.settings.defaultValidUntil || "";
   f.studentId.readOnly = !!st;
-  $("#student-photo-preview").src = st?.photoUrl || "";
+  showDialogPhoto("student", st);
   $("#student-photo").value = "";
   $("#dlg-student").showModal();
 }
@@ -234,11 +234,11 @@ $("#dlg-student").addEventListener("close", async () => {
     return;
   }
   try {
-    if (state.pendingPhoto) data.photoUrl = await uploadPhoto("students", id, state.pendingPhoto);
+    if (state.pendingPhoto) Object.assign(data, await savePhoto("student", id, state.pendingPhoto));
     data.updatedAt = serverTimestamp();
     if (!state.editing) data.createdAt = serverTimestamp();
     await setDoc(doc(db, "students", id), data, { merge: true });
-    const merged = { ...(state.editing || {}), ...data, _id: id };
+    const merged = { ...(state.editing || {}), ...data, _id: id, photoUrl: photoCache.get(photoKey("student", id))?.data || "" };
     state.students = [...state.students.filter((s) => s._id !== id), merged].sort(byName);
     renderStudents();
     toast("Student saved.");
@@ -260,7 +260,7 @@ function renderParents() {
   $("#parent-rows").innerHTML = rows.map((p) => `
     <tr data-id="${esc(p._id)}">
       <td><input type="checkbox" class="row-check" /></td>
-      <td>${p.photoUrl ? `<img class="thumb" src="${esc(p.photoUrl)}" alt="" />` : `<div class="thumb"></div>`}</td>
+      <td>${p.thumb ? `<img class="thumb" src="${esc(p.thumb)}" alt="" />` : `<div class="thumb"></div>`}</td>
       <td>${esc(p.parentId)}</td>
       <td><b>${esc(p.fullName)}</b>${p.fullNameLocal ? `<br><span class="muted">${esc(p.fullNameLocal)}</span>` : ""}</td>
       <td>${esc(p.relationship)}</td>
@@ -292,6 +292,7 @@ $("#parent-rows").addEventListener("click", async (e) => {
     case "delete":
       if (!confirm(`Delete parent ${p.fullName}?`)) return;
       await deleteDoc(doc(db, "parents", id));
+      deleteDoc(doc(db, "photos", photoKey("parent", id))).catch(() => {});
       state.parents = state.parents.filter((x) => x._id !== id);
       removeFromQueue("parent", id);
       renderParents();
@@ -317,7 +318,7 @@ function openParent(p) {
   for (const el of f.elements) if (el.name) el.value = p?.[el.name] ?? (el.tagName === "SELECT" ? el.options[0].value : "");
   if (!p) f.validUntil.value = state.settings.defaultValidUntil || "";
   f.parentId.readOnly = !!p;
-  $("#parent-photo-preview").src = p?.photoUrl || "";
+  showDialogPhoto("parent", p);
   $("#parent-photo").value = "";
   $("#parent-child-search").value = "";
   $("#parent-child-results").innerHTML = "";
@@ -368,11 +369,11 @@ $("#dlg-parent").addEventListener("close", async () => {
     return;
   }
   try {
-    if (state.pendingPhoto) data.photoUrl = await uploadPhoto("parents", id, state.pendingPhoto);
+    if (state.pendingPhoto) Object.assign(data, await savePhoto("parent", id, state.pendingPhoto));
     data.updatedAt = serverTimestamp();
     if (!state.editing) data.createdAt = serverTimestamp();
     await setDoc(doc(db, "parents", id), data, { merge: true });
-    const merged = { ...(state.editing || {}), ...data, _id: id };
+    const merged = { ...(state.editing || {}), ...data, _id: id, photoUrl: photoCache.get(photoKey("parent", id))?.data || "" };
     state.parents = [...state.parents.filter((p) => p._id !== id), merged].sort(byName);
     renderParents();
     toast("Parent saved.");
@@ -401,12 +402,80 @@ function resizeImage(file, w = 600, h = 750) {
   });
 }
 
-async function uploadPhoto(folder, id, blob) {
-  const ext = blob.type === "image/png" ? "png" : "jpg";
-  const r = ref(storage, `${folder}/${id}.${ext}`);
-  await uploadBytes(r, blob, { contentType: blob.type || "image/jpeg" });
-  // Add a version so browsers don't show a cached old photo after a change.
-  return (await getDownloadURL(r)) + `&v=${Date.now()}`;
+/* ---------- photos stored in Firestore (no Cloud Storage / billing needed) ----------
+ * photos/{type}_{id} = { data: <image data URL, ~40-80 KB> }
+ * The student/parent record keeps a ~3 KB `thumb` for lists and `photoV` (version).
+ * Full photos are loaded only when a card is shown or printed, then cached. */
+const photoKey = (type, id) => `${type}_${id}`;
+const photoCache = new Map(); // key -> { v, data }
+
+async function ensurePhotos(type, recs) {
+  const list = recs.filter(Boolean);
+  await Promise.all(list.map(async (r) => {
+    const key = photoKey(type, r._id);
+    if (!r.photoV || photoCache.get(key)?.v === r.photoV) return;
+    try {
+      const snap = await getDoc(doc(db, "photos", key));
+      photoCache.set(key, { v: r.photoV, data: snap.exists() ? snap.data().data : "" });
+    } catch { /* show the card without a photo */ }
+  }));
+  for (const r of list) {
+    const c = r.photoV && photoCache.get(photoKey(type, r._id));
+    r.photoUrl = c?.data || "";
+  }
+}
+
+// Load every photo the given cards need (parents' cards also show their children).
+async function ensureCardPhotos(items) {
+  const students = items.filter((q) => q.type === "student").map((q) => q.rec);
+  const parents = items.filter((q) => q.type === "parent").map((q) => q.rec);
+  for (const p of parents) for (const sid of p.studentIds || []) students.push(studentById(sid));
+  await Promise.all([ensurePhotos("student", students), ensurePhotos("parent", parents)]);
+}
+
+function drawToDataUrl(img, w, h, type, quality) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  if (type === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
+  ctx.drawImage(img, 0, 0, w, h);
+  return c.toDataURL(type, quality);
+}
+
+async function encodePhoto(blob) {
+  const img = await new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error("Could not read photo"));
+    i.src = URL.createObjectURL(blob);
+  });
+  const png = blob.type === "image/png"; // transparent background
+  let w = 480, h = 600, q = 0.85, data;
+  // Stay well under Firestore's 1 MB document limit.
+  for (let i = 0; i < 6; i++) {
+    // WebP keeps transparency at a fraction of PNG's size (browsers without WebP encoding fall back to PNG).
+    data = drawToDataUrl(img, w, h, png ? "image/webp" : "image/jpeg", q);
+    if (data.length < 700000) break;
+    w = Math.round(w * 0.85); h = Math.round(h * 0.85); q -= 0.08;
+  }
+  const thumb = drawToDataUrl(img, 72, 90, "image/jpeg", 0.7);
+  return { data, thumb };
+}
+
+async function savePhoto(type, id, blob) {
+  const { data, thumb } = await encodePhoto(blob);
+  const photoV = Date.now();
+  await setDoc(doc(db, "photos", photoKey(type, id)), { data, updatedAt: serverTimestamp() });
+  photoCache.set(photoKey(type, id), { v: photoV, data });
+  return { thumb, photoV };
+}
+
+async function showDialogPhoto(p, rec) {
+  const img = $(`#${p}-photo-preview`);
+  img.src = rec?.thumb || "";
+  if (!rec?.photoV) return;
+  await ensurePhotos(p, [rec]);
+  if (state.editing === rec && !state.pendingPhoto && rec.photoUrl) img.src = rec.photoUrl;
 }
 
 /* ---------- photo dialog: choose, remove background, undo ---------- */
@@ -429,6 +498,7 @@ function resetPhoto(p) {
 async function runRemoveBg(p) {
   let source = state.photoOriginal;
   if (!source) {
+    if (state.editing?.photoV) await ensurePhotos(p, [state.editing]);
     const url = state.editing?.photoUrl;
     if (!url) return toast("Choose a photo first.", true);
     try {
@@ -561,7 +631,8 @@ function cardSides(type, rec, s = state.settings, sampleKids = null) {
   });
 }
 
-function showPreview(type, rec) {
+async function showPreview(type, rec) {
+  await ensureCardPhotos([{ type, rec }]);
   $("#preview-body").innerHTML = cardSides(type, rec).join("");
   $("#dlg-preview").showModal();
   fitText($("#preview-body"));
@@ -588,9 +659,10 @@ const resolveQueue = () => state.queue.map((q) => ({
   ...q, rec: (q.type === "student" ? state.students : state.parents).find((r) => r._id === q.id),
 })).filter((q) => q.rec);
 
-function renderQueue() {
+async function renderQueue() {
   saveQueue();
   const items = resolveQueue();
+  await ensureCardPhotos(items);
   $("#queue-empty").classList.toggle("hidden", items.length > 0);
   $("#queue-list").innerHTML = items.map((q) => {
     const [front, back] = cardSides(q.type, q.rec);
@@ -620,6 +692,7 @@ $("#btn-print").addEventListener("click", async () => {
   if (!items.length) return toast("Print queue is empty.", true);
   const sides = $("#print-sides").value;
   const copies = Math.max(1, Math.min(10, +$("#print-copies").value || 1));
+  await ensureCardPhotos(items);
   await printCards(items, sides, copies);
 
   if (!confirm(`Did the ${items.length} card(s) print correctly?\n\nOK = record as printed and clear the queue.\nCancel = keep the queue.`)) return;
@@ -721,8 +794,9 @@ function readSettingsForm() {
   return { ...state.settings, ...data };
 }
 
-function renderSettingsPreview() {
+async function renderSettingsPreview() {
   const s = readSettingsForm();
+  await ensureCardPhotos([{ type: "student", rec: state.students[0] }, { type: "parent", rec: state.parents[0] }].filter((q) => q.rec));
   const demoStudent = state.students[0] || { studentId: "S-0001", fullName: "Sample Student", grade: "Grade 5", className: "A", dob: "2016-04-12", bloodType: "O+", emergencyPhone: "012 345 678" };
   const demoParent = state.parents[0] || { parentId: "P-0001", fullName: "Sample Parent", relationship: "Mother", phone: "012 345 678", studentIds: [] };
   const kids = (demoParent.studentIds || []).map(studentById).filter(Boolean);
@@ -736,9 +810,7 @@ $("#logo-file").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   try {
-    const r = ref(storage, `school/logo`);
-    await uploadBytes(r, file, { contentType: file.type });
-    state.settings.logoUrl = await getDownloadURL(r);
+    state.settings.logoUrl = await fileToDataUrl(file, 400, "image/png");
     $("#logo-preview").src = state.settings.logoUrl;
     $("#logo-preview").classList.remove("hidden");
     renderSettingsPreview();
@@ -766,6 +838,7 @@ $("#settings-form").addEventListener("submit", async (e) => {
 const designer = initDesigner({
   state,
   toast,
+  loadPhotos: (type, rec) => ensureCardPhotos([{ type, rec }]),
   async saveTemplate(key, tpl) {
     await setDoc(doc(db, "templates", key), { ...tpl, updatedAt: serverTimestamp(), updatedBy: state.user.email });
     state.templates[key] = tpl;

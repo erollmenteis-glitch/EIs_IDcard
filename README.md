@@ -3,7 +3,8 @@
 A web app for designing and printing **student ID cards** and **parent / guardian pick-up cards**
 on a **HiTi card printer** (CS-200e, CS-220e, CS-290e and similar).
 
-- **Hosting, database, login, photos:** Firebase (Hosting, Firestore, Auth, Storage)
+- **Hosting, database, login, photos:** Firebase Hosting, Firestore and Auth, all on the free Spark plan.
+  Photos are stored in Firestore, so Cloud Storage (and billing) is not needed.
 - **Deploys:** GitHub Actions deploys to Firebase on every push to `main`
 - **No build step:** plain HTML, CSS and JavaScript in `public/`
 
@@ -39,7 +40,6 @@ public/
   vendor/qrcode.js      QR code generator (MIT)
   vendor/mediapipe/     MediaPipe Tasks Vision + selfie segmentation model (Apache-2.0)
 firestore.rules         database security rules
-storage.rules           photo storage security rules
 firebase.json           Firebase Hosting config
 .github/workflows/firebase-deploy.yml   GitHub → Firebase auto-deploy
 samples/*.csv           example import files
@@ -51,7 +51,6 @@ samples/*.csv           example import files
 1. Go to <https://console.firebase.google.com> → **Add project**.
 2. **Build → Authentication → Get started → Email/Password → Enable.**
 3. **Build → Firestore Database → Create database** (production mode).
-4. **Build → Storage → Get started.** Storage needs the Blaze plan for new projects, but small schools usually stay inside the free quota.
 5. **Project settings → General → Your apps → Web (</>)**. Register a web app (you'll copy its config in step 3).
    (To run locally instead, paste the values into `public/js/firebase-config.js` and your project ID into `.firebaserc`.)
 
@@ -69,12 +68,12 @@ samples/*.csv           example import files
      (a `firebaseConfig = { ... }` snippet that replaces `public/js/firebase-config.js` at deploy time,
      e.g. to deploy the same code to another project).
 3. Push to `main`, or run the workflow by hand: **Actions → Deploy to Firebase → Run workflow**.
-   The workflow deploys the site plus the Firestore and Storage rules.
+   The workflow deploys the site and the Firestore rules.
    Pull requests get a 7-day preview URL.
 
    If the deploy fails with a permission error, open Google Cloud **IAM** and give the
    `firebase-adminsdk-…` service account the **Firebase Admin** role.
-   Turn on Firestore and Storage (step 1) before the first deploy.
+   Create the Firestore database (step 1) before the first deploy.
 
 Your site is then live at `https://YOUR_PROJECT_ID.web.app`.
 
@@ -128,6 +127,16 @@ Photos are added afterwards from each person's **Edit** dialog.
 
 A text element whose placeholders are all empty is hidden on the card. For example, "Blood: {bloodType}"
 disappears when there is no blood type. Designs are stored in Firestore under `templates/`.
+
+## Where photos are stored
+
+Photos are kept in Firestore, so no Cloud Storage bucket or billing is needed:
+- `photos/{student|parent}_{id}`: the full photo (480 × 600 px JPEG, about 40–80 KB; PNG if the background is transparent)
+- `students/{id}.thumb` / `parents/{id}.thumb`: a ~3 KB thumbnail for the lists, plus `photoV` (version)
+
+Full photos load only when a card is previewed or printed. The free Spark plan includes 1 GiB of Firestore
+storage and 50,000 reads per day, which is enough for several thousand cardholders.
+The school logo and Designer images are stored as images inside `settings/school` and `templates/`.
 
 ## Removing photo backgrounds
 

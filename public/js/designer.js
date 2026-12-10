@@ -47,7 +47,7 @@ export function initDesigner(api) {
     $("#d-orient").textContent = `${orientation()} (change in Settings)`;
     fillSamples();
     fillFieldList();
-    render();
+    loadSampleAndRender();
     return true;
   }
 
@@ -62,6 +62,13 @@ export function initDesigner(api) {
   function fillFieldList() {
     const keys = [...PLACEHOLDERS[d.type], ...PLACEHOLDERS.common];
     $("#d-field").innerHTML = keys.map((k) => `<option value="${k}">{${k}}</option>`).join("");
+  }
+
+  async function loadSampleAndRender() {
+    const id = $("#d-sample").value;
+    const rec = (d.type === "student" ? st().students : st().parents).find((r) => r._id === id);
+    if (rec && api.loadPhotos) await api.loadPhotos(d.type, rec);
+    render();
   }
 
   function context() {
@@ -306,7 +313,7 @@ export function initDesigner(api) {
     change(() => { d.tpl.elements.push(el); d.sel = el.id; }, { rerenderProps: true });
   });
 
-  $("#d-sample").addEventListener("change", render);
+  $("#d-sample").addEventListener("change", loadSampleAndRender);
   $("#d-grid").addEventListener("change", render);
   $("#d-zoom").addEventListener("input", (ev) => { d.zoom = +ev.target.value; render(); });
   $("#d-enabled").addEventListener("change", (ev) => change(() => { d.tpl.enabled = ev.target.checked; }));
@@ -345,7 +352,7 @@ export function initDesigner(api) {
   });
 
   return {
-    open() { if (!d.tpl || d.key !== tplKey(d.type, d.side, orientation())) { d.dirty = false; load(d.type, d.side); } else { fillSamples(); render(); } },
+    open() { if (!d.tpl || d.key !== tplKey(d.type, d.side, orientation())) { d.dirty = false; load(d.type, d.side); } else { fillSamples(); loadSampleAndRender(); } },
   };
 }
 
