@@ -249,3 +249,13 @@ Admins have a **Users** tab:
 - **Classic blue:** the original look.
 
 **Use logo colours on cards too** copies the logo's colours into the student and parent card colours (then click *Save settings*). The sign-in page remembers the last school name, logo and colours on each computer.
+
+## Academic years
+
+**Settings → Academic years** keeps a list of school years, each with a start date, an end date and a "cards valid until" date.
+
+- The **current** year (the selected radio button) is printed on the cards, and its valid-until date is used for every card without its own date.
+- **+ Add next year** adds the following year with the dates moved on by one year (e.g. 2026-2027 → 2027-2028). Select it as current and click **Save settings** when the new year starts.
+- When you switch year, the app offers to clear any student's or parent's own valid-until date that is earlier than the new year's date, so their cards show the new date.
+- **Print status per year:** the Printed column shows "✓ 2026-2027" for cards printed in the current year and "not this year" for cards printed only in earlier years. The **Not printed this year** filter on the Students and Parents tabs lists who still needs a new card.
+- **History** shows the year of each print and can be filtered by year.

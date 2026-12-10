@@ -11,6 +11,7 @@ import { SPEC, readTable, prepareImport, exportRecords, downloadTemplate } from 
 import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
 import { initDesigner, fileToDataUrl } from "./designer.js";
 import { studies, studentColor, findDept } from "./departments.js";
+import { yearsOf, nextYear, withCurrentYear, yearForDate, printedThisYear } from "./years.js";
 import { applyCachedTheme, themeFromSettings, paletteFromImage } from "./theme.js";
 applyCachedTheme();
 import { SHAPES, shapeOf, adjStyle, cleanAdj, elementRadius } from "./photoshape.js";
@@ -142,7 +143,7 @@ async function loadAll() {
       getDocs(collection(db, "templates")).catch(() => ({ docs: [] })),
     ]);
     state.templates = Object.fromEntries(tp.docs.map((d) => [d.id, d.data()]));
-    state.settings = { ...DEFAULT_SETTINGS, ...(s.exists() ? s.data() : {}) };
+    state.settings = withCurrentYear({ ...DEFAULT_SETTINGS, ...(s.exists() ? s.data() : {}) });
     state.students = st.docs.map((d) => ({ _id: d.id, ...d.data() })).sort(byName);
     state.parents = pa.docs.map((d) => ({ _id: d.id, ...d.data() })).sort(byName);
   } catch (err) {
@@ -174,10 +175,12 @@ function filteredStudents() {
   const q = $("#student-search").value.trim().toLowerCase();
   const g = $("#student-grade-filter").value;
   const dep = $("#student-dept-filter").value;
+  const pf = $("#student-print-filter").value;
   const inDept = (s) => [s.department, s.department2].some((x) =>
     (findDept(x, state.settings)?.name || String(x ?? "").trim()) === dep);
   return state.students.filter((s) =>
     (!g || s.grade === g || s.grade2 === g) &&
+    (!pf || printedThisYear(s, state.settings) === (pf === "yes")) &&
     (!dep || (dep === "__none" ? !s.department && !s.department2 : inDept(s))) &&
     (!q || [s.studentId, s.fullName, s.fullNameLocal, s.department, s.grade, s.className, s.department2, s.grade2, s.className2]
       .join(" ").toLowerCase().includes(q)));
@@ -192,6 +195,14 @@ function deptNames() {
     }
   }
   return names;
+}
+
+// Printed column: this year's status, with the all-time count as a hint.
+function printTag(r) {
+  const yr = state.settings.academicYear;
+  if (printedThisYear(r, state.settings)) return `<span class="tag" title="Printed ${r.printCount || 1}× in total">✓ ${esc(yr)}</span>`;
+  if (r.printCount) return `<span class="tag old" title="Printed ${r.printCount}× in total, last in ${esc(r.lastPrintedYear || "an earlier year")}">not this year</span>`;
+  return `<span class="tag no">no</span>`;
 }
 
 function renderStudents() {
@@ -216,7 +227,7 @@ function renderStudents() {
       <td>${studies(s, state.settings).map((x) => `<div class="study-line"><span class="dept-dot" style="background:${esc(x.color || "transparent")}"></span>${
         x.department ? `<b>${esc(x.department)}</b> ` : ""}${esc(x.gradeClass)}</div>`).join("")}</td>
       <td>${fmtDate(s.validUntil || state.settings.defaultValidUntil)}</td>
-      <td>${s.printCount ? `<span class="tag">${s.printCount}×</span>` : `<span class="tag no">no</span>`}</td>
+      <td>${printTag(s)}</td>
       <td class="actions">
         <button class="btn small" data-act="preview">Preview</button>
         <button class="btn small" data-act="queue">+ Queue</button>
@@ -231,6 +242,8 @@ function renderStudents() {
 $("#student-search").addEventListener("input", renderStudents);
 $("#student-grade-filter").addEventListener("change", renderStudents);
 $("#student-dept-filter").addEventListener("change", renderStudents);
+$("#student-print-filter").addEventListener("change", renderStudents);
+$("#parent-print-filter").addEventListener("change", () => renderParents());
 $("#student-check-all").addEventListener("change", (e) => $$("#student-rows .row-check").forEach((c) => (c.checked = e.target.checked)));
 
 $("#student-rows").addEventListener("click", async (e) => {
@@ -328,7 +341,9 @@ const studentById = (id) => state.students.find((s) => s._id === id);
 
 function filteredParents() {
   const q = $("#parent-search").value.trim().toLowerCase();
+  const pf = $("#parent-print-filter").value;
   return state.parents.filter((p) => {
+    if (pf && printedThisYear(p, state.settings) !== (pf === "yes")) return false;
     if (!q) return true;
     const kids = (p.studentIds || []).map((id) => studentById(id)?.fullName || "").join(" ");
     return [p.parentId, p.fullName, p.fullNameLocal, p.phone, p.relationship, p.transport, p.plateNumber, kids].join(" ").toLowerCase().includes(q);
@@ -354,7 +369,7 @@ function renderParents() {
       <td>${esc(p.relationship)}</td>
       <td>${esc(p.phone)}${transportText(p) ? `<br><span class="muted small">🚗 ${esc(transportText(p))}</span>` : ""}</td>
       <td>${(p.studentIds || []).map((id) => esc(studentById(id)?.fullName || id)).join("<br>")}</td>
-      <td>${p.printCount ? `<span class="tag">${p.printCount}×</span>` : `<span class="tag no">no</span>`}</td>
+      <td>${printTag(p)}</td>
       <td class="actions">
         <button class="btn small" data-act="preview">Preview</button>
         <button class="btn small" data-act="queue">+ Queue</button>
@@ -995,15 +1010,17 @@ $("#btn-print").addEventListener("click", async () => {
       if (q.type === "family") {
         // Family cards are counted separately from the student's own ID card.
         const familyPrintCount = (q.rec.familyPrintCount || 0) + copies;
-        batch.update(doc(db, col, q.id), { familyPrintCount, familyLastPrintedAt: serverTimestamp() });
+        batch.update(doc(db, col, q.id), { familyPrintCount, familyLastPrintedAt: serverTimestamp(), familyLastPrintedYear: state.settings.academicYear || "" });
+        q.rec.familyLastPrintedYear = state.settings.academicYear || "";
         q.rec.familyPrintCount = familyPrintCount;
       } else {
         // A father + mother card counts as printed for both parents.
         const pair = q.type === "parent" ? pairOf(q.rec, state.parents, state.settings) : null;
         for (const r of pair ? [pair.first, pair.second] : [q.rec]) {
           const printCount = (r.printCount || 0) + copies;
-          batch.update(doc(db, col, r._id), { printCount, lastPrintedAt: serverTimestamp() });
+          batch.update(doc(db, col, r._id), { printCount, lastPrintedAt: serverTimestamp(), lastPrintedYear: state.settings.academicYear || "" });
           r.printCount = printCount;
+          r.lastPrintedYear = state.settings.academicYear || "";
         }
       }
       batch.set(doc(collection(db, "printLogs")), {
@@ -1016,6 +1033,7 @@ $("#btn-print").addEventListener("click", async () => {
         })(),
         sides,
         copies,
+        academicYear: state.settings.academicYear || "",
         printedBy: state.user.email,
         printedAt: serverTimestamp(),
       });
@@ -1071,21 +1089,97 @@ async function printCards(items, sides, copies) {
 /* ============================ history ============================ */
 async function loadHistory() {
   const tb = $("#history-rows");
-  tb.innerHTML = `<tr><td colspan="6" class="muted">Loading…</td></tr>`;
+  tb.innerHTML = `<tr><td colspan="7" class="muted">Loading…</td></tr>`;
   try {
-    const snap = await getDocs(query(collection(db, "printLogs"), orderBy("printedAt", "desc"), limit(300)));
-    tb.innerHTML = snap.docs.map((d) => {
-      const x = d.data();
+    const yr = $("#history-year").value;
+    const ys = $("#history-year");
+    ys.innerHTML = `<option value="">All years</option>` + yearsOf(state.settings).map((y) =>
+      `<option ${y.name === yr ? "selected" : ""}>${esc(y.name)}</option>`).join("");
+    const snap = await getDocs(query(collection(db, "printLogs"), orderBy("printedAt", "desc"), limit(yr ? 1000 : 300)));
+    tb.innerHTML = snap.docs.map((d) => d.data()).filter((x) => !yr || x.academicYear === yr).map((x) => {
       const when = x.printedAt?.toDate ? x.printedAt.toDate().toLocaleString() : "";
-      return `<tr><td>${esc(when)}</td><td>${esc(x.type)}</td><td>${esc(x.cardId)}</td><td>${esc(x.name)}</td>
+      return `<tr><td>${esc(when)}</td><td>${esc(x.academicYear || "")}</td><td>${esc(x.type)}</td><td>${esc(x.cardId)}</td><td>${esc(x.name)}</td>
         <td>${esc(x.sides)}${x.copies > 1 ? ` ×${x.copies}` : ""}</td><td>${esc(x.printedBy)}</td></tr>`;
-    }).join("") || `<tr><td colspan="6" class="muted">No prints yet.</td></tr>`;
+    }).join("") || `<tr><td colspan="7" class="muted">No prints yet.</td></tr>`;
   } catch (err) {
-    tb.innerHTML = `<tr><td colspan="6" class="error">${esc(err.message)}</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="7" class="error">${esc(err.message)}</td></tr>`;
   }
 }
 
+$("#history-year").addEventListener("change", loadHistory);
+
 /* ============================ settings ============================ */
+/* ---------- academic years editor (Settings) ---------- */
+let yearDraft = [], yearCurrent = "";
+function renderYearRows() {
+  const admin = state.role === "admin", dis = admin ? "" : "disabled";
+  const today = yearForDate(yearDraft);
+  $("#year-rows").innerHTML = yearDraft.map((y, i) => `
+    <tr data-i="${i}">
+      <td class="center"><input type="radio" name="__curYear" value="${i}" ${y.name === yearCurrent ? "checked" : ""} ${dis} /></td>
+      <td><input data-f="name" value="${esc(y.name)}" placeholder="2026-2027" style="width:7rem" ${dis} /></td>
+      <td><input type="date" data-f="start" value="${esc(y.start || "")}" ${dis} /></td>
+      <td><input type="date" data-f="end" value="${esc(y.end || "")}" ${dis} /></td>
+      <td><input type="date" data-f="validUntil" value="${esc(y.validUntil || "")}" ${dis} /></td>
+      <td>${admin && yearDraft.length > 1 && y.name !== yearCurrent ? `<button type="button" class="btn small danger" data-del="${i}">✕</button>` : ""}</td>
+    </tr>`).join("");
+  const cur = yearDraft.find((y) => y.name === yearCurrent);
+  $("#year-note").textContent = today && cur && today !== cur
+    ? `Today falls in ${today.name}. Select it as the current year when you start printing its cards.` : "";
+  $("#btn-year-add").disabled = !admin;
+}
+$("#year-rows").addEventListener("input", (e) => {
+  const tr = e.target.closest("tr[data-i]"), f = e.target.dataset.f;
+  if (!tr || !f) return;
+  const y = yearDraft[+tr.dataset.i];
+  if (f === "name" && y.name === yearCurrent) yearCurrent = e.target.value.trim();
+  y[f] = f === "name" ? e.target.value.trim() : e.target.value;
+  // Keep "valid until" following the end date unless it was set separately.
+  if (f === "end" && (!y._ownValid)) { y.validUntil = e.target.value; tr.querySelector('[data-f="validUntil"]').value = e.target.value; }
+  if (f === "validUntil") y._ownValid = true;
+  renderSettingsPreview();
+});
+$("#year-rows").addEventListener("change", (e) => {
+  if (e.target.name === "__curYear") { yearCurrent = yearDraft[+e.target.value].name; renderYearRows(); renderSettingsPreview(); }
+});
+$("#year-rows").addEventListener("click", (e) => {
+  const i = e.target.dataset.del;
+  if (i === undefined) return;
+  yearDraft.splice(+i, 1);
+  renderYearRows();
+});
+$("#btn-year-add").addEventListener("click", () => {
+  const last = [...yearDraft].sort((a, b) => String(a.start).localeCompare(String(b.start))).pop();
+  const y = nextYear(last);
+  if (yearDraft.some((x) => x.name === y.name)) return toast(`${y.name} is already in the list.`, true);
+  yearDraft.push(y);
+  renderYearRows();
+  toast(`Added ${y.name}. Select it as current when the new year starts, then Save settings.`);
+});
+
+/** After switching year: offer to move cards' own valid-until dates that are earlier than the new year's date. */
+async function offerValidUntilUpdate(prev, next) {
+  if (!next.defaultValidUntil || prev.academicYear === next.academicYear) return;
+  const target = next.defaultValidUntil;
+  const old = [...state.students.map((r) => ["students", r]), ...state.parents.map((r) => ["parents", r])]
+    .filter(([, r]) => r.validUntil && r.validUntil < target);
+  if (!old.length) return;
+  if (!confirm(`${old.length} student/parent record(s) have their own valid-until date earlier than ${fmtDate(target)}.\n\n` +
+    `OK = clear their own date so their cards use ${next.academicYear}'s date.\nCancel = leave them as they are.`)) return;
+  try {
+    for (let i = 0; i < old.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const [col, r] of old.slice(i, i + 400)) batch.update(doc(db, col, r._id), { validUntil: "" });
+      await batch.commit();
+    }
+    old.forEach(([, r]) => (r.validUntil = ""));
+    renderStudents(); renderParents();
+    toast(`Updated ${old.length} record(s).`);
+  } catch (err) {
+    toast("Could not update valid-until dates: " + err.message, true);
+  }
+}
+
 /* ---------- departments editor (Settings) ---------- */
 let deptDraft = [];
 function renderDeptRows() {
@@ -1253,8 +1347,11 @@ $("#btn-theme-cards").addEventListener("click", async () => {
 function fillSettingsForm() {
   deptDraft = (state.settings.departments || []).map((d) => ({ ...d }));
   renderDeptRows();
+  yearDraft = yearsOf(state.settings).map((y) => ({ ...y, _ownValid: !!y.validUntil && y.validUntil !== y.end }));
+  yearCurrent = state.settings.currentYear || yearDraft[yearDraft.length - 1]?.name || "";
+  renderYearRows();
   const f = $("#settings-form");
-  for (const el of f.elements) if (el.name) el.value = state.settings[el.name] ?? "";
+  for (const el of f.elements) if (el.name && !el.name.startsWith("__")) el.value = state.settings[el.name] ?? "";
   const lp = $("#logo-preview");
   lp.src = state.settings.logoUrl || "";
   lp.classList.toggle("hidden", !state.settings.logoUrl);
@@ -1269,7 +1366,11 @@ function readSettingsForm() {
   data.departments = deptDraft
     .map((d) => ({ name: String(d.name || "").trim(), short: String(d.short || "").trim(), nameLocal: String(d.nameLocal || "").trim(), color: d.color || "" }))
     .filter((d) => d.name);
-  return { ...state.settings, ...data };
+  delete data.__curYear;
+  data.academicYears = yearDraft.filter((y) => y.name).map(({ name, start, end, validUntil }) =>
+    ({ name, start: start || "", end: end || "", validUntil: validUntil || end || "" }));
+  data.currentYear = yearCurrent;
+  return withCurrentYear({ ...state.settings, ...data });
 }
 
 async function renderSettingsPreview() {
@@ -1304,10 +1405,16 @@ $("#logo-file").addEventListener("change", async (e) => {
 $("#settings-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const data = readSettingsForm();
+  const names = data.academicYears.map((y) => y.name);
+  if (new Set(names).size !== names.length) return toast("Two academic years have the same name.", true);
+  if (data.academicYears.some((y) => y.start && y.end && y.start > y.end)) return toast("An academic year ends before it starts.", true);
+  const prev = state.settings;
   try {
     await setDoc(doc(db, "settings", "school"), { ...data, updatedAt: serverTimestamp() });
     state.settings = data;
     applyBranding(data);
+    fillSettingsForm();
+    await offerValidUntilUpdate(prev, data);
     renderStudents(); renderParents();
     toast("Settings saved.");
   } catch (err) {

@@ -208,3 +208,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary-sof
 .theme-swatches span { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border); display: inline-block; }
 .theme-custom { display: flex; gap: .8rem; }
 .theme-settings { align-self: start; }
+.tag.old { background: #fef3c7; color: #92400e; }
+.year-settings .dept-table input[type=date] { width: 9.5rem; }
+.year-settings { align-self: start; }

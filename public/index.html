@@ -49,6 +49,8 @@
           <input type="search" id="student-search" placeholder="Search name, ID, class…" />
           <select id="student-dept-filter"><option value="">All departments</option></select>
           <select id="student-grade-filter"><option value="">All grades</option></select>
+          <select id="student-print-filter" class="print-filter"><option value="">Any print status</option>
+            <option value="not">Not printed this year</option><option value="yes">Printed this year</option></select>
           <span class="spacer"></span>
           <button class="btn" id="btn-student-import">⬆ Import</button>
           <button class="btn" id="btn-student-export">⬇ Export</button>
@@ -70,6 +72,8 @@
       <section id="tab-parents" class="tab hidden">
         <div class="toolbar">
           <input type="search" id="parent-search" placeholder="Search name, ID, phone, child…" />
+          <select id="parent-print-filter" class="print-filter"><option value="">Any print status</option>
+            <option value="not">Not printed this year</option><option value="yes">Printed this year</option></select>
           <span class="spacer"></span>
           <button class="btn" id="btn-parent-import">⬆ Import</button>
           <button class="btn" id="btn-parent-export">⬇ Export</button>
@@ -173,8 +177,9 @@
 
       <!-- History -->
       <section id="tab-history" class="tab hidden">
+        <div class="toolbar"><label>Academic year <select id="history-year"><option value="">All years</option></select></label></div>
         <table class="grid">
-          <thead><tr><th>Date</th><th>Type</th><th>Card ID</th><th>Name</th><th>Sides</th><th>Printed by</th></tr></thead>
+          <thead><tr><th>Date</th><th>Year</th><th>Type</th><th>Card ID</th><th>Name</th><th>Sides</th><th>Printed by</th></tr></thead>
           <tbody id="history-rows"></tbody>
         </table>
       </section>
@@ -221,6 +226,17 @@
               <small class="muted" id="theme-note"></small></div>
             <button type="button" class="btn small" id="btn-theme-cards">Use logo colours on cards too</button>
           </fieldset>
+          <fieldset class="year-settings">
+            <legend>Academic years</legend>
+            <p class="muted small">The <b>current</b> year is printed on the cards, and its "Cards valid until" date is used for every
+              card that doesn't have its own date. Print status ("printed this year") is tracked per year.</p>
+            <table class="dept-table">
+              <thead><tr><th>Current</th><th>Year</th><th>Starts</th><th>Ends</th><th>Cards valid until</th><th></th></tr></thead>
+              <tbody id="year-rows"></tbody>
+            </table>
+            <div class="row"><button type="button" class="btn small" id="btn-year-add">+ Add next year</button>
+              <span class="muted small" id="year-note"></span></div>
+          </fieldset>
           <fieldset class="dept-settings">
             <legend>Departments</legend>
             <p class="muted small">For example "Khmer Program" and "English Program". A student has a main department and can
@@ -251,11 +267,9 @@
             </label>
             <label>Parent photo shape <select name="parentPhotoShape"><option value="portrait">Portrait (4:5)</option><option value="square">Square</option><option value="rounded">Rounded square</option><option value="circle">Circle</option><option value="oval">Oval</option></select></label>
             <label>Parent card colour <input type="color" name="parentColor" /></label>
-            <label>Academic year <input name="academicYear" placeholder="2026-2027" /></label>
             <label>Remove photo background automatically on upload
               <select name="autoRemoveBg"><option value="no">No</option><option value="yes">Yes</option></select>
             </label>
-            <label>Default valid-until date <input type="date" name="defaultValidUntil" /></label>
             <label>Principal / signatory name <input name="signatory" /></label>
             <label>Student card back text <textarea name="studentBackText" rows="3"></textarea></label>
             <label>Parent card back text <textarea name="parentBackText" rows="3"></textarea></label>
