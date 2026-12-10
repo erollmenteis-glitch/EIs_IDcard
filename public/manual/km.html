@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>សៀវភៅណែនាំការប្រើប្រាស់ – ប្រព័ន្ធកាតសម្គាល់ខ្លួន</title>
+  <link rel="stylesheet" href="manual.css" />
+  <script>
+    try {
+      localStorage.setItem("idcard-manual-lang", "km");
+      const t = JSON.parse(localStorage.getItem("idcard-theme") || "null");
+      if (t && /^#[0-9a-f]{6}$/i.test(t.primary)) {
+        document.documentElement.style.setProperty("--primary", t.primary);
+        if (/^#[0-9a-f]{6}$/i.test(t.accent || "")) document.documentElement.style.setProperty("--accent", t.accent);
+      }
+      window.__brand = JSON.parse(localStorage.getItem("idcard-brand") || "null");
+    } catch {}
+  </script>
+</head>
+<body class="km">
+<header class="top">
+  <div class="top-in">
+    <img id="logo" alt="" hidden />
+    <div>
+      <div class="kicker" id="school">ប្រព័ន្ធកាតសម្គាល់ខ្លួន</div>
+      <h1>សៀវភៅណែនាំការប្រើប្រាស់</h1>
+    </div>
+    <span class="spacer"></span>
+    <a class="btn lang" href="index.html?lang=en" lang="en">English</a>
+    <a class="btn" href="../">← ត្រឡប់ទៅប្រព័ន្ធ</a>
+    <button class="btn" onclick="window.print()">🖨 បោះពុម្ព</button>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="មាតិកា">
+  <details open>
+    <summary>មាតិកា</summary>
+    <ol>
+      <li><a href="#start">ការចាប់ផ្តើម</a></li>
+      <li><a href="#quick">បោះពុម្ពកាតដំបូង</a></li>
+      <li><a href="#students">សិស្ស</a></li>
+      <li><a href="#photos">រូបថត</a></li>
+      <li><a href="#import">នាំចូល និងនាំចេញ</a></li>
+      <li><a href="#parents">ឪពុកម្តាយ និងអាណាព្យាបាល</a></li>
+      <li><a href="#printing">ការបោះពុម្ពលើម៉ាស៊ីន HiTi</a></li>
+      <li><a href="#designer">ការរចនាកាត</a></li>
+      <li><a href="#history">ប្រវត្តិបោះពុម្ព</a></li>
+      <li><a href="#settings">ការកំណត់</a></li>
+      <li><a href="#users">អ្នកប្រើប្រាស់</a></li>
+      <li><a href="#newyear">ការងារពេលចូលឆ្នាំសិក្សាថ្មី</a></li>
+      <li><a href="#help">បញ្ហា និងដំណោះស្រាយ</a></li>
+    </ol>
+  </details>
+</nav>
+
+<main>
+<p class="note">ឈ្មោះប៊ូតុង និងម៉ឺនុយក្នុងប្រព័ន្ធជាភាសាអង់គ្លេស។ ក្នុងសៀវភៅនេះ ឈ្មោះទាំងនោះត្រូវបានសរសេរជា<b>អក្សរដិត</b>ដូចដែលអ្នកឃើញនៅលើអេក្រង់ ឧទាហរណ៍ <b>Save</b> (រក្សាទុក)។</p>
+
+<!-- ===================================================== -->
+<section id="start">
+  <h2><span class="n">១</span> ការចាប់ផ្តើម</h2>
+  <p>ប្រព័ន្ធនេះរក្សាទុកព័ត៌មានសិស្ស និងឪពុកម្តាយ បង្កើតកាតសម្គាល់ខ្លួន ហើយបោះពុម្ពកាតទាំងនោះលើម៉ាស៊ីនបោះពុម្ពកាត HiTi។
+    វាដំណើរការនៅក្នុងកម្មវិធីរុករកអ៊ីនធឺណិត (ណែនាំឱ្យប្រើ Chrome ឬ Edge) លើកុំព្យូទ័រ ថេប្លេត ឬទូរស័ព្ទ។
+    ការបោះពុម្ពត្រូវធ្វើពីកុំព្យូទ័រដែលភ្ជាប់ជាមួយម៉ាស៊ីន HiTi។</p>
+
+  <h3>ការចូលប្រើប្រាស់</h3>
+  <figure class="shot small"><img src="img/sign-in.jpg" alt="ទំព័រចូលប្រើប្រាស់" loading="lazy" /></figure>
+  <ol class="steps">
+    <li>បើកអាសយដ្ឋានរបស់ប្រព័ន្ធ (ឧទាហរណ៍ <code>parent-card.web.app</code>)។</li>
+    <li>វាយ<b>អ៊ីមែល</b> និង<b>ពាក្យសម្ងាត់</b> រួចចុច <b>Sign in</b>។</li>
+    <li>ភ្លេចពាក្យសម្ងាត់? វាយអ៊ីមែលរបស់អ្នក រួចចុច <b>Forgot password?</b>។ តំណសម្រាប់កំណត់ពាក្យសម្ងាត់ថ្មីនឹងផ្ញើទៅអ៊ីមែលរបស់អ្នក (សូមពិនិត្យក្នុងថត Spam ផងដែរ)។</li>
+  </ol>
+  <p>គណនីរបស់អ្នកត្រូវបានបង្កើតដោយអ្នកគ្រប់គ្រង (Admin) (សូមមើល <a href="#users">អ្នកប្រើប្រាស់</a>)។
+    ប្រសិនបើអ្នកឃើញសារ "Your access to this system has been removed" មានន័យថាសិទ្ធិរបស់អ្នកត្រូវបានដកចេញ សូមទាក់ទងអ្នកគ្រប់គ្រង។</p>
+
+  <h3>សិទ្ធិរបស់អ្នកប្រើប្រាស់</h3>
+  <table class="t">
+    <tr><th>តួនាទី</th><th>អាចធ្វើបាន</th></tr>
+    <tr><td><b>Staff</b> (បុគ្គលិក)</td><td>គ្រប់គ្រងសិស្ស ឪពុកម្តាយ ជួរបោះពុម្ព ការបោះពុម្ព និងមើលប្រវត្តិបោះពុម្ព</td></tr>
+    <tr><td><b>Admin</b> (អ្នកគ្រប់គ្រង)</td><td>ធ្វើបានដូចបុគ្គលិក បូករួមទាំង <b>Settings</b>, <b>Designer</b>, <b>Users</b> និងលុបកំណត់ត្រាប្រវត្តិដែលបញ្ចូលដោយដៃ</td></tr>
+  </table>
+
+  <h3>ម៉ឺនុយ</h3>
+  <p>របារខាងលើមានផ្ទាំង៖ <b>Students</b> (សិស្ស), <b>Parents</b> (ឪពុកម្តាយ), <b>Print queue</b> (ជួរបោះពុម្ព – លេខបង្ហាញចំនួនកាតដែលកំពុងរង់ចាំ),
+    <b>Designer</b> (រចនាកាត), <b>History</b> (ប្រវត្តិ), <b>Settings</b> (ការកំណត់) និង <b>Users</b> (អ្នកប្រើប្រាស់)។
+    នៅលើទូរស័ព្ទ សូមអូសម៉ឺនុយទៅឆ្វេង ឬស្តាំ ដើម្បីមើលផ្ទាំងទាំងអស់។ <b>Help</b> បើកសៀវភៅណែនាំនេះ ហើយ <b>Sign out</b> (ចាកចេញ) នៅខាងស្តាំ។</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="quick">
+  <h2><span class="n">២</span> បោះពុម្ពកាតដំបូងរបស់អ្នក (ការណែនាំរហ័ស)</h2>
+  <ol class="steps big">
+    <li><b>ពិនិត្យការកំណត់</b> (សម្រាប់អ្នកគ្រប់គ្រង ធ្វើតែម្តង)៖ <b>Settings</b> → ឈ្មោះសាលា ឡូហ្គោ ឆ្នាំសិក្សាបច្ចុប្បន្ន ផ្នែក/កម្មវិធីសិក្សា → <b>Save settings</b>។ សូមមើល <a href="#settings">ការកំណត់</a>។</li>
+    <li><b>បញ្ចូលសិស្ស</b>៖ <b>Students → + New student</b> ឬ <b>⬆ Import</b> ពីឯកសារ Excel។ សូមមើល <a href="#students">សិស្ស</a> និង <a href="#import">នាំចូល</a>។</li>
+    <li><b>ពិនិត្យកាត</b>៖ ចុច <b>Preview</b> នៅលើជួររបស់សិស្ស។</li>
+    <li><b>ដាក់កាតចូលជួរបោះពុម្ព</b>៖ ធីកសិស្ស (ឬ <b>Select all</b> ដើម្បីជ្រើសទាំងអស់) រួចចុច <b>Add selected to print queue</b>។</li>
+    <li><b>បោះពុម្ព</b>៖ <b>Print queue</b> → ជ្រើសម៉ាស៊ីនបោះពុម្ព → <b>🖨 Print to HiTi</b> → នៅក្នុងផ្ទាំងបោះពុម្ពរបស់កម្មវិធីរុករក ជ្រើសម៉ាស៊ីន HiTi រួចបោះពុម្ព។ សូមមើល <a href="#printing">ការបោះពុម្ព</a>។</li>
+    <li><b>បញ្ជាក់</b>៖ ពេលប្រព័ន្ធសួរថា "Did the cards print correctly?" (តើកាតបោះពុម្ពបានត្រឹមត្រូវទេ?) ចុច <b>OK</b>។ កាតនឹងត្រូវកត់ត្រាថាបានបោះពុម្ព ហើយបង្ហាញក្នុង <b>History</b>។</li>
+  </ol>
+</section>
+
+<!-- ===================================================== -->
+<section id="students">
+  <h2><span class="n">៣</span> សិស្ស</h2>
+  <figure class="shot"><img src="img/students.jpg" alt="ផ្ទាំងសិស្ស" loading="lazy" /></figure>
+
+  <h3>ស្វែងរកសិស្ស</h3>
+  <ul>
+    <li><b>ស្វែងរក</b>តាមឈ្មោះ (អង់គ្លេស ឬខ្មែរ) អត្តលេខសិស្ស កម្រិតថ្នាក់ ឬថ្នាក់។</li>
+    <li><b>តម្រង</b>៖ ផ្នែក/កម្មវិធីសិក្សា កម្រិតថ្នាក់ និងស្ថានភាពបោះពុម្ព (<i>Not printed this year</i> បង្ហាញសិស្សដែលមិនទាន់មានកាតសម្រាប់ឆ្នាំនេះ)។</li>
+    <li>ជួរឈរ <b>Printed</b>៖ <span class="tag ok">✓ 2026-2027</span> បានបោះពុម្ពក្នុងឆ្នាំសិក្សានេះ, <span class="tag old">not this year</span> បោះពុម្ពតែក្នុងឆ្នាំមុនៗ, <span class="tag no">no</span> មិនធ្លាប់បោះពុម្ព។</li>
+  </ul>
+
+  <h3>បន្ថែម ឬកែប្រែព័ត៌មានសិស្ស</h3>
+  <figure class="shot half"><img src="img/student-edit.jpg" alt="ផ្ទាំងកែប្រែសិស្ស" loading="lazy" /></figure>
+  <ol class="steps">
+    <li>ចុច <b>+ New student</b> (សិស្សថ្មី) ឬ <b>Edit</b> (កែប្រែ) នៅលើជួររបស់សិស្ស។</li>
+    <li>បំពេញ <b>Student ID</b> (អត្តលេខសិស្ស) និង <b>Full name</b> (ឈ្មោះពេញ) – ចាំបាច់ត្រូវបំពេញ។ <b>Name (second language)</b> គឺឈ្មោះជាភាសាខ្មែរ។</li>
+    <li><b>Department 1 (main)</b>៖ ផ្នែក/កម្មវិធីសិក្សា កម្រិតថ្នាក់ និងថ្នាក់។ សិស្សដែលរៀនកម្មវិធីទីពីរផងដែរ (ឧទាហរណ៍ ខ្មែរ និងអន្តរជាតិ) ត្រូវបំពេញ <b>Department 2</b> ផង។ ទាំងពីរនឹងបង្ហាញលើកាត។</li>
+    <li>បន្ថែមរូបថត (សូមមើល <a href="#photos">រូបថត</a>) លេខទូរស័ព្ទ និង <b>Valid until</b> (សុពលភាពដល់) ប្រសិនបើកាតនេះត្រូវការកាលបរិច្ឆេទខុសពីឆ្នាំសិក្សា។</li>
+    <li>ចុច <b>Save</b> (រក្សាទុក)។</li>
+  </ol>
+  <p class="note">អត្តលេខសិស្សមិនអាចកែប្រែបានទេបន្ទាប់ពីរក្សាទុក។ ប្រសិនបើត្រូវប្តូរ សូមលុបសិស្សនោះ ហើយបញ្ចូលម្តងទៀត។</p>
+
+  <h3>ប៊ូតុងនៅលើជួរនីមួយៗ</h3>
+  <table class="t">
+    <tr><td><b>Preview</b></td><td>បង្ហាញមុខ និងខ្នងកាត។</td></tr>
+    <tr><td><b>+ Queue</b></td><td>ដាក់កាតចូលជួរបោះពុម្ព។</td></tr>
+    <tr><td><b>Family</b></td><td>បង្ហាញ<b>កាតទទួលកូន (Family pickup card)</b>៖ សិស្សនៅខាងមុខ និងឪពុកម្តាយទាំងអស់នៅខាងក្រោយ។</td></tr>
+    <tr><td><b>Edit / Delete</b></td><td>កែប្រែ ឬលុបសិស្ស។</td></tr>
+  </table>
+  <figure class="shot half"><img src="img/student-card.jpg" alt="គំរូកាតសិស្ស" loading="lazy" /></figure>
+</section>
+
+<!-- ===================================================== -->
+<section id="photos">
+  <h2><span class="n">៤</span> រូបថត</h2>
+  <p>នៅក្នុងផ្ទាំង Edit របស់សិស្ស ឬឪពុកម្តាយ៖</p>
+  <ul>
+    <li><b>Choose file</b>៖ ជ្រើសរូបថត។ ប្រព័ន្ធកាត់រូបតាមរាងរូបថតលើកាតដោយស្វ័យប្រវត្តិ (ឧទាហរណ៍ រាងមូល)។</li>
+    <li><b>រំកិល និងពង្រីក</b>៖ អូសរូបនៅក្នុងស៊ុម ប្រើរបាររំកិល ឬកង់កណ្តុរ។ <b>Reset</b> ដាក់រូបមកកណ្តាលវិញ។</li>
+    <li><b>⛶ Crop</b>៖ ជ្រើសផ្នែកនៃរូបថតដែលចង់ប្រើ។ អូសប្រអប់ ឬជ្រុងរបស់វា រួចចុច <b>Apply crop</b>។</li>
+    <li><b>✂ Remove background</b>៖ ជ្រើសពណ៌ផ្ទៃខាងក្រោយ (ស ខៀវខ្ចី … ឬថ្លា) រួចចុច ដើម្បីលុបផ្ទៃខាងក្រោយរូប។ <b>Undo</b> ដាក់រូបដើមមកវិញ។
+      មុខងារនេះដំណើរការលើកុំព្យូទ័រផ្ទាល់។ លើកដំបូង វាទាញយកម៉ូដែល AI តូចមួយ ហើយត្រូវរង់ចាំពីរបីវិនាទី។</li>
+  </ul>
+  <p class="tip">ដើម្បីបានលទ្ធផលល្អ៖ មុខសម្លឹងមកកាមេរ៉ា ផ្ទៃខាងក្រោយសាមញ្ញ និងពន្លឺល្អ។ រូបថតពីទូរស័ព្ទក៏អាចប្រើបាន។</p>
+  <p>រាងរូបថត (បញ្ឈរ ការ៉េ ជ្រុងមូល មូល ពងក្រពើ) កំណត់នៅក្នុង <b>Settings → Card design</b>។</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="import">
+  <h2><span class="n">៥</span> នាំចូល និងនាំចេញ (Excel)</h2>
+  <h3>នាំចូលសិស្ស ឬឪពុកម្តាយច្រើននាក់ក្នុងពេលតែមួយ</h3>
+  <figure class="shot"><img src="img/import.jpg" alt="ការពិនិត្យមុននាំចូល" loading="lazy" /></figure>
+  <ol class="steps">
+    <li>នៅលើផ្ទាំង <b>Students</b> (ឬ <b>Parents</b>) ចុច <b>⬆ Import</b>។</li>
+    <li>ចុច <b>⬇ Excel template</b> ដើម្បីទាញយកឯកសារគំរូដែលមានជួរឈរត្រឹមត្រូវ ឬប្រើឯកសារដែលនាំចេញពីប្រព័ន្ធសាលារបស់អ្នក៖ ជួរឈរដូចជា
+      <i>Student Id, Student Name, Student EnName, Program 1, Grade 1, Program 2, Grade 2, Photo, Phone 1, Enrollment status</i> ត្រូវបានស្គាល់ដោយស្វ័យប្រវត្តិ។</li>
+    <li>ជ្រើសឯកសារ។ ផ្នែក<b>មើលជាមុន</b>បង្ហាញអ្វីដែលនឹងកើតឡើង៖ ជួរថ្មី ជួរដែលនឹងធ្វើបច្ចុប្បន្នភាព ជួរដែលរំលង និងការព្រមាន។ មិនទាន់មានអ្វីត្រូវបានរក្សាទុកនៅឡើយទេ។</li>
+    <li>ជ្រើសវិធីសម្រាប់អត្តលេខដែលមានរួចហើយ៖ <b>Update them</b> (ធ្វើបច្ចុប្បន្នភាព) ឬ <b>Skip them</b> (រំលង)។</li>
+    <li>ចុច <b>Import</b>។</li>
+  </ol>
+  <ul>
+    <li>ជួរឈរ <b>Photo</b>៖ តំណភ្ជាប់ (link) ទៅរូបថត។ ប្រព័ន្ធទាញយករូបពេលនាំចូល។ ឯកសារក្នុង Google Drive ត្រូវចែករំលែកជា "Anyone with the link"។</li>
+    <li>ជួរដែល <b>Enrollment status</b> ជា "Withdrawn" (ឈប់រៀន) ត្រូវបានរំលង។</li>
+    <li>ក្រឡាទទេមិនលុបព័ត៌មានដែលមានស្រាប់ទេ។</li>
+    <li>កាលបរិច្ឆេទអាចសរសេរជា <code>2015-03-14</code>, <code>14/03/2015</code> ឬជាកាលបរិច្ឆេទ Excel។ លេខទូរស័ព្ទដែលបាត់លេខ 0 ខាងមុខ នឹងត្រូវបន្ថែមវិញ។</li>
+    <li>ឪពុកម្តាយ៖ <b>Student Ids</b> ភ្ជាប់ឪពុកម្តាយទៅកូនរបស់គាត់ (អត្តលេខច្រើនបំបែកដោយ <code>;</code>)។
+      <b>Plate Number</b> (ស្លាកលេខ) អាចមានច្រើន មួយក្នុងមួយបន្ទាត់ ឬបំបែកដោយ <code>;</code>។</li>
+  </ul>
+
+  <h3>នាំចេញ</h3>
+  <p>ចុច <b>⬇ Export</b> ជ្រើសយកទាំងអស់ ឬតែកំណត់ត្រាដែលត្រូវនឹងការស្វែងរក/តម្រងបច្ចុប្បន្ន និងជ្រើសទម្រង់ Excel ឬ CSV។
+    ឯកសារនាំចេញប្រើជួរឈរដូចឯកសារនាំចូល ដូច្នេះអ្នកអាចកែព័ត៌មានក្នុង Excel ហើយនាំចូលវិញបាន។</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="parents">
+  <h2><span class="n">៦</span> ឪពុកម្តាយ និងអាណាព្យាបាល</h2>
+  <figure class="shot"><img src="img/parents.jpg" alt="ផ្ទាំងឪពុកម្តាយ" loading="lazy" /></figure>
+
+  <h3>បន្ថែម ឬកែប្រែព័ត៌មានឪពុកម្តាយ</h3>
+  <figure class="shot half"><img src="img/parent-edit.jpg" alt="ផ្ទាំងកែប្រែឪពុកម្តាយ" loading="lazy" /></figure>
+  <ol class="steps">
+    <li><b>+ New parent</b> (ឬ <b>Edit</b>)។ បំពេញ <b>Parent ID</b> (អត្តលេខ) <b>Full name</b> (ឈ្មោះពេញ) ឈ្មោះជាភាសាខ្មែរ និង <b>Relationship</b> (ទំនាក់ទំនង៖ Father ឪពុក, Mother ម្តាយ, Guardian អាណាព្យាបាល, Driver អ្នកបើកបរ, Other ផ្សេងៗ)។</li>
+    <li><b>Children</b> (កូន)៖ វាយឈ្មោះ ឬអត្តលេខសិស្ស ហើយចុចលើឈ្មោះដើម្បីភ្ជាប់។ ឪពុកម្តាយម្នាក់អាចទទួលកូនបានច្រើននាក់។</li>
+    <li><b>Vehicles / plate numbers (ស្លាកលេខឡាន)</b>៖ ចុច <b>+ Add vehicle</b> រួចបំពេញប្រភេទយានយន្ត ខេត្ត និងស្លាកលេខ។
+      <br>វិធីរហ័ស៖ ចម្លងបញ្ជីដូចជា
+      <pre>ស្លាកលេខឡាន:
+- ភ្នំពេញ 2CE-8833
+- ប.មានជ័យ 2A-9366</pre>
+      ហើយបិទភ្ជាប់ (paste) ទៅក្នុងប្រអប់ <b>Plate number</b>៖ ប្រព័ន្ធបំពេញមួយជួរសម្រាប់ស្លាកលេខនីមួយៗ។</li>
+    <li>បន្ថែមរូបថត រួចចុច <b>Save</b>។</li>
+  </ol>
+  <p class="note">កាតបង្ហាញស្លាកលេខ ៣ ដំបូង។ ស្លាកលេខទាំងអស់ត្រូវបានរក្សាទុក ហើយអាចស្វែងរកបាន (វាយ <code>2a9366</code> ក្នុងប្រអប់ស្វែងរកនៃផ្ទាំង Parents)។</p>
+
+  <h3>ឪពុកម្តាយពីរនាក់លើកាតតែមួយ</h3>
+  <figure class="shot half"><img src="img/parent-card.jpg" alt="កាតឪពុកម្តាយមានឪពុក និងម្តាយ" loading="lazy" /></figure>
+  <p>ពេលកំណត់ <b>Settings → Card design → Parents per card: 2 parents per card</b> (លំនាំដើម) ឪពុកម្តាយរបស់កូនតែមួយប្រើកាតរួមគ្នា៖
+    ឪពុកជាមួយម្តាយមុនគេ បន្ទាប់មកអ្នកផ្សេងទៀតពីរនាក់ៗ។ បញ្ជីឪពុកម្តាយបង្ហាញ "👪 Card with …" (កាតរួមជាមួយ …)។</p>
+  <ul>
+    <li>ដើម្បីជ្រើសដៃគូដោយខ្លួនឯង ប្រើ <b>Share card with</b> ក្នុងផ្ទាំង Edit (ឬ <i>Own card</i> សម្រាប់កាតផ្ទាល់ខ្លួន)។</li>
+    <li>ការដាក់ឪពុក ឬម្តាយណាម្នាក់ចូលជួរ នឹងបោះពុម្ពកាតរួមតែម្តង ហើយរាប់ថាបានបោះពុម្ពសម្រាប់អ្នកទាំងពីរ។</li>
+  </ul>
+
+  <h3>កាតទទួលកូន (Family pickup card)</h3>
+  <p>កាតមួយសម្រាប់<b>សិស្ស</b>ម្នាក់ ដោយមានអ្នកដែលមានសិទ្ធិមកទទួលកូនទាំងអស់នៅខាងក្រោយ (រូបថត ទំនាក់ទំនង លេខទូរស័ព្ទ ស្លាកលេខ)។
+    នៅផ្ទាំង <b>Students</b> ធីកសិស្ស រួចចុច <b>+ Family cards</b> ឬចុច <b>Family</b> នៅលើជួរដើម្បីមើលជាមុន។
+    ឪពុកម្តាយត្រូវភ្ជាប់ជាមួយសិស្ស (ក្នុង <b>Children</b>) ទើបបង្ហាញលើកាត។</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="printing">
+  <h2><span class="n">៧</span> ការបោះពុម្ពលើម៉ាស៊ីន HiTi</h2>
+  <figure class="shot"><img src="img/print-queue.jpg" alt="ជួរបោះពុម្ព" loading="lazy" /></figure>
+
+  <h3>ជំហាន</h3>
+  <ol class="steps">
+    <li>ដាក់កាតចូលជួរ (ពីផ្ទាំង Students ឬ Parents)។ បើក <b>Print queue</b> ដើម្បីពិនិត្យ។ <b>Remove</b> ដកកាតមួយចេញ។</li>
+    <li>ជ្រើស <b>Sides</b> (មុខ + ខ្នង សម្រាប់ម៉ាស៊ីនបោះពុម្ពពីរមុខ ឬមួយមុខ) <b>Copies</b> (ចំនួនច្បាប់) និង <b>Printer</b> ដែលអ្នកកំពុងប្រើ
+      (ឈ្មោះម៉ាស៊ីនត្រូវបានកត់ត្រាក្នុងប្រវត្តិ ហើយកុំព្យូទ័រនីមួយៗចងចាំម៉ាស៊ីនរបស់ខ្លួន)។</li>
+    <li>ចុច <b>🖨 Print to HiTi</b>។ ផ្ទាំងបោះពុម្ពរបស់កម្មវិធីរុករកនឹងបើកឡើង។</li>
+    <li>នៅក្នុងផ្ទាំងបោះពុម្ព៖
+      <table class="t">
+        <tr><td>Destination / Printer</td><td>ម៉ាស៊ីន <b>HiTi</b> របស់អ្នក</td></tr>
+        <tr><td>Paper size</td><td><b>CR80</b> / ID card (ឬ "Card 54 × 86 mm")</td></tr>
+        <tr><td>Margins</td><td><b>None</b> (គ្មានគែម)</td></tr>
+        <tr><td>Scale</td><td><b>100%</b> (មិនមែន "Fit to page")</td></tr>
+        <tr><td>Options</td><td>ធីក <b>Background graphics</b> (បើមិនធីក ផ្នែកដែលមានពណ៌នឹងមិនចេញ)</td></tr>
+      </table>
+    </li>
+    <li>បោះពុម្ព។ បន្ទាប់មកឆ្លើយសំណួរ <b>"Did the cards print correctly?"</b>៖ <b>OK</b> កត់ត្រាថាបានបោះពុម្ព ហើយសម្អាតជួរ។
+      <b>Cancel</b> ទុកកាតក្នុងជួរ ដើម្បីបោះពុម្ពម្តងទៀត។</li>
+  </ol>
+  <p class="tip">កាតពីរមុខ៖ បើក <b>duplex</b> (បោះពុម្ពពីរមុខ) ក្នុង <i>Printing preferences</i> របស់ driver ម៉ាស៊ីន HiTi នៅលើកុំព្យូទ័រតែម្តង។
+    Chrome ចងចាំទំហំក្រដាស គែម និង Background graphics បន្ទាប់ពីការបោះពុម្ពលើកដំបូង។</p>
+  <p>ប្រសិនបើការបោះពុម្ពលម្អៀងបន្តិច អ្នកគ្រប់គ្រងអាចកែតម្រូវនៅ <b>Settings → Printer calibration</b>។</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="designer">
+  <h2><span class="n">៨</span> ការរចនាកាត (សម្រាប់អ្នកគ្រប់គ្រង)</h2>
+  <figure class="shot"><img src="img/designer.jpg" alt="ផ្ទាំងរចនាកាត" loading="lazy" /></figure>
+  <p>ទម្រង់កាតដែលមានស្រាប់អាចប្រើបានភ្លាមៗ។ <b>Designer</b> អនុញ្ញាតឱ្យអ្នករចនាប្លង់ផ្ទាល់ខ្លួនសម្រាប់មុខកាតនីមួយៗ។</p>
+  <ol class="steps">
+    <li>ជ្រើសមុខកាតនៅខាងឆ្វេងខាងលើ៖ Student front/back (មុខ/ខ្នងកាតសិស្ស), Parent front/back, <b>2-parent front</b> (កាតឪពុកម្តាយពីរនាក់), Family front/back។</li>
+    <li><b>Add element</b>៖ អត្ថបទ រូបថត ឡូហ្គោ QR code ប្រអប់/បន្ទាត់ រូបភាព បញ្ជីកូន ឬបញ្ជីឪពុកម្តាយ។
+      អត្ថបទអាចមានវាលទិន្នន័យក្នុងវង់ក្រចក ឧទាហរណ៍ <code>{fullName}</code>, <code>{studentId}</code>, <code>{study1}</code>, <code>{plates}</code>។
+      បញ្ជីវាលទិន្នន័យនៅខាងស្តាំ។</li>
+    <li>ចុចលើធាតុដើម្បីកែ៖ អូសដើម្បីរំកិល អូសការ៉េតូចនៅជ្រុងដើម្បីប្តូរទំហំ ប្រើគ្រាប់ចុចព្រួញដើម្បីរំកិលបន្តិចៗ <b>Delete</b> ដើម្បីលុប <b>Ctrl+Z</b> ដើម្បីត្រឡប់ក្រោយ។</li>
+    <li><b>Background</b> (ផ្ទៃខាងក្រោយ)៖ ពណ៌ ឬរូបភាព (រចនាទំហំ 638 × 1011 px សម្រាប់កាតបញ្ឈរ)។</li>
+    <li><b>Preview with</b>៖ មើលជាមុនជាមួយសិស្ស ឬឪពុកម្តាយពិត ដើម្បីពិនិត្យឈ្មោះវែងៗ។</li>
+    <li>ធីក <b>Use this design when printing</b> ហើយចុច <b>Save design</b>។ ដោះធីកវិញ ដើម្បីត្រឡប់ទៅទម្រង់ដើម។</li>
+  </ol>
+</section>
+
+<!-- ===================================================== -->
+<section id="history">
+  <h2><span class="n">៩</span> ប្រវត្តិបោះពុម្ព</h2>
+  <figure class="shot"><img src="img/history.jpg" alt="ផ្ទាំងប្រវត្តិ" loading="lazy" /></figure>
+  <ul>
+    <li>ការបោះពុម្ពនីមួយៗត្រូវបានកត់ត្រាជាមួយកាលបរិច្ឆេទ ឆ្នាំសិក្សា ប្រភេទកាត ឈ្មោះ មុខកាត <b>ម៉ាស៊ីនបោះពុម្ព</b> និងអ្នកដែលបោះពុម្ព។</li>
+    <li><b>ស្វែងរក</b>តាមឈ្មោះ អត្តលេខកាត ឬកំណត់ចំណាំ។ <b>តម្រង</b>តាមឆ្នាំសិក្សា ម៉ាស៊ីនបោះពុម្ព និងប្រភេទកាត។ លេខរាប់បង្ហាញចំនួនកំណត់ត្រា និងចំនួនកាត។</li>
+  </ul>
+  <h3>បញ្ចូលការបោះពុម្ពដោយដៃ</h3>
+  <figure class="shot half"><img src="img/history-manual.jpg" alt="បញ្ចូលការបោះពុម្ពដោយដៃ" loading="lazy" /></figure>
+  <p>សម្រាប់កាតដែលបោះពុម្ពក្រៅប្រព័ន្ធ (ឬការបោះពុម្ពដែលមិនត្រូវបានកត់ត្រា)៖ ចុច <b>+ Add manual entry</b> ជ្រើសប្រភេទកាត និងឈ្មោះ
+    កាលបរិច្ឆេទ ម៉ាស៊ីនបោះពុម្ព មុខកាត ចំនួនច្បាប់ និងកំណត់ចំណាំ (ឧទាហរណ៍ "បោះពុម្ពឡើងវិញ – បាត់កាត")។ <b>Count as printed</b> ធ្វើបច្ចុប្បន្នភាពជួរឈរ
+    Printed របស់អ្នកនោះផងដែរ។ កំណត់ត្រាដែលបញ្ចូលដោយដៃមានស្លាក <span class="tag old">manual</span> ហើយមានតែអ្នកគ្រប់គ្រងទេដែលអាចលុបបាន។
+    ការបោះពុម្ពដែលប្រព័ន្ធកត់ត្រាដោយស្វ័យប្រវត្តិ មិនអាចកែ ឬលុបបានទេ។</p>
+</section>
+
+<!-- ===================================================== -->
+<section id="settings">
+  <h2><span class="n">១០</span> ការកំណត់ (សម្រាប់អ្នកគ្រប់គ្រង)</h2>
+  <figure class="shot"><img src="img/settings.jpg" alt="ផ្ទាំងការកំណត់" loading="lazy" /></figure>
+  <p>កែអ្វីដែលអ្នកត្រូវការ រួចចុច <b>Save settings</b> (ប៊ូតុងនៅខាងក្រោមអេក្រង់ជានិច្ច)។ ផ្នែក Preview ខាងក្រោមបង្ហាញកាតជាមួយការផ្លាស់ប្តូររបស់អ្នក។</p>
+  <table class="t">
+    <tr><td><b>School</b></td><td>ឈ្មោះសាលា (អង់គ្លេស និងខ្មែរ) អាសយដ្ឋាន លេខទូរស័ព្ទ គេហទំព័រ <b>ឡូហ្គោ</b>។</td></tr>
+    <tr><td><b>App colours</b></td><td>ពណ៌របស់ប្រព័ន្ធ៖ <i>Follow logo colours</i> (តាមពណ៌ឡូហ្គោ – លំនាំដើម), <i>Choose my own</i> (ជ្រើសខ្លួនឯង) ឬ <i>Classic blue</i>។ <b>Use logo colours on cards too</b> ប្រើពណ៌ឡូហ្គោលើកាតផងដែរ។</td></tr>
+    <tr><td><b>Printer calibration</b></td><td>រំកិលការបោះពុម្ពផ្តេក/បញ្ឈរ (mm) ប្រសិនបើលម្អៀង និងបញ្ជី <b>Card printers</b> (ឈ្មោះម៉ាស៊ីនបោះពុម្ព មួយក្នុងមួយបន្ទាត់)។</td></tr>
+    <tr><td><b>Academic years</b></td><td>ឆ្នាំសិក្សា ជាមួយថ្ងៃចាប់ផ្តើម ថ្ងៃបញ្ចប់ និងថ្ងៃផុតសុពលភាពកាត។ ឆ្នាំ <b>Current</b> (បច្ចុប្បន្ន) ត្រូវបានបោះពុម្ពលើកាត។</td></tr>
+    <tr><td><b>Departments</b></td><td>ផ្នែក/កម្មវិធីសិក្សា ដូចជា អន្តរជាតិ (INT) និងខ្មែរ (KH)៖ ឈ្មោះ អក្សរកាត់ដែលបោះពុម្ពលើកាត ឈ្មោះជាភាសាទីពីរ និងពណ៌កាត (ស្រេចចិត្ត)។</td></tr>
+    <tr><td><b>Card design</b></td><td>កាតបញ្ឈរ ឬផ្តេក ពណ៌កាត រាងរូបថត <b>Parents per card</b> (ឪពុកម្តាយ ១ ឬ ២ នាក់ក្នុងមួយកាត) ការលុបផ្ទៃខាងក្រោយដោយស្វ័យប្រវត្តិ ឈ្មោះអ្នកចុះហត្ថលេខា និងអត្ថបទខ្នងកាត។</td></tr>
+  </table>
+  <figure class="shot half"><img src="img/settings-years.jpg" alt="ឆ្នាំសិក្សា" loading="lazy" /></figure>
+</section>
+
+<!-- ===================================================== -->
+<section id="users">
+  <h2><span class="n">១១</span> អ្នកប្រើប្រាស់ (សម្រាប់អ្នកគ្រប់គ្រង)</h2>
+  <figure class="shot"><img src="img/users.jpg" alt="ផ្ទាំងអ្នកប្រើប្រាស់" loading="lazy" /></figure>
+  <ol class="steps">
+    <li><b>Users → + Add user</b>៖ បំពេញឈ្មោះ អ៊ីមែល និងតួនាទី (<b>Staff</b> ឬ <b>Admin</b>)។ ប្រព័ន្ធផ្តល់ពាក្យសម្ងាត់មួយ រួចចុច <b>Add user</b>។</li>
+    <li>ផ្តល់អ៊ីមែល និងពាក្យសម្ងាត់ទៅអ្នកនោះ។ គាត់អាចប្តូរពាក្យសម្ងាត់ដោយប្រើ <b>Forgot password?</b> នៅទំព័រចូលប្រើ។</li>
+  </ol>
+  <ul>
+    <li>ប្តូរតួនាទីដោយប្រើម៉ឺនុយនៅលើជួររបស់អ្នកប្រើ។ <b>Remove access</b> បិទសិទ្ធិចូលប្រើភ្លាមៗ (<b>Give access</b> ផ្តល់សិទ្ធិវិញ)។</li>
+    <li><b>Send password reset</b> ផ្ញើតំណកំណត់ពាក្យសម្ងាត់ថ្មីទៅអ៊ីមែលរបស់អ្នកនោះ។</li>
+    <li>អ្នកមិនអាចដកសិទ្ធិខ្លួនឯង ឬប្តូរតួនាទីខ្លួនឯងបានទេ ដូច្នេះតែងតែមានអ្នកគ្រប់គ្រងម្នាក់ជានិច្ច។</li>
+  </ul>
+</section>
+
+<!-- ===================================================== -->
+<section id="newyear">
+  <h2><span class="n">១២</span> ការងារពេលចូលឆ្នាំសិក្សាថ្មី</h2>
+  <ol class="steps big">
+    <li><b>Settings → Academic years → + Add next year</b> (ឧទាហរណ៍ 2027-2028)។ ពិនិត្យកាលបរិច្ឆេទ។</li>
+    <li>ជ្រើសឆ្នាំថ្មីជា <b>Current</b> រួចចុច <b>Save settings</b>។ ប្រសិនបើប្រព័ន្ធសួរ សូមអនុញ្ញាតឱ្យលុបកាលបរិច្ឆេទ "valid until" ចាស់ៗ ដើម្បីឱ្យកាតបង្ហាញកាលបរិច្ឆេទថ្មី។</li>
+    <li>ធ្វើបច្ចុប្បន្នភាពសិស្ស៖ <b>⬇ Export</b> បញ្ជីសិស្ស កែកម្រិតថ្នាក់/ថ្នាក់ក្នុង Excel រួច <b>⬆ Import</b> ចូលវិញ (ឬនាំចូលបញ្ជីថ្នាក់ថ្មីពីប្រព័ន្ធសាលា)។ សិស្សដែលឈប់រៀនត្រូវបានរំលង។</li>
+    <li>នៅផ្ទាំង <b>Students</b> ជ្រើសតម្រង <b>Not printed this year</b> ធីក <b>Select all</b> ចុច <b>Add selected to print queue</b> ហើយបោះពុម្ពម្តងមួយបាច់ៗ។</li>
+    <li>ធ្វើដូចគ្នាសម្រាប់ផ្ទាំង <b>Parents</b>។</li>
+    <li>ពិនិត្យ <b>History</b> ដោយតម្រងតាមឆ្នាំថ្មី។</li>
+  </ol>
+</section>
+
+<!-- ===================================================== -->
+<section id="help">
+  <h2><span class="n">១៣</span> បញ្ហា និងដំណោះស្រាយ</h2>
+  <dl class="faq">
+    <dt>ផ្នែកដែលមានពណ៌លើកាតចេញជាពណ៌ស។</dt>
+    <dd>នៅក្នុងផ្ទាំងបោះពុម្ព បើក <i>More settings</i> ហើយធីក <b>Background graphics</b>។</dd>
+
+    <dt>កាតបោះពុម្ពតូចពេក ធំពេក ឬចេញជាពីរទំព័រ។</dt>
+    <dd>ទំហំក្រដាសត្រូវជា <b>CR80 / ID card</b> គែម <b>None</b> និង Scale <b>100%</b>។ ពិនិត្យថា driver ម៉ាស៊ីន HiTi ក៏ប្រើទំហំកាត CR80 ដែរ។</dd>
+
+    <dt>ការបោះពុម្ពលម្អៀងបន្តិច។</dt>
+    <dd>Settings → Printer calibration៖ ប្តូរ offset ផ្តេក ឬបញ្ឈរម្តង 0.5 mm ហើយបោះពុម្ពកាតសាកល្បង។</dd>
+
+    <dt>បោះពុម្ពចេញតែមួយមុខ។</dt>
+    <dd>ជ្រើស <b>Front + back</b> ក្នុង Print queue ហើយបើក duplex ក្នុង Printing preferences របស់ driver ម៉ាស៊ីន HiTi។</dd>
+
+    <dt>អក្សរខ្មែរបង្ហាញមិនត្រឹមត្រូវ។</dt>
+    <dd>ប្រើ Chrome ឬ Edge ហើយផ្ទុកទំព័រឡើងវិញ។ ប្រព័ន្ធមានពុម្ពអក្សរខ្មែរផ្ទាល់ខ្លួន មិនចាំបាច់ដំឡើងអ្វីទេ។</dd>
+
+    <dt>រូបថតពីការនាំចូលមិនបានទាញយក។</dt>
+    <dd>ការនាំចូលបង្ហាញជួរដែលបរាជ័យ និងមូលហេតុ។ រូបថតក្នុង Google Drive ត្រូវចែករំលែកជា "Anyone with the link"។ គេហទំព័រខ្លះហាមការទាញយក៖
+      សូមបន្ថែមរូបទាំងនោះក្នុងផ្ទាំង Edit របស់សិស្ស។</dd>
+
+    <dt>"Remove background" យឺត ឬលទ្ធផលមិនស្អាត។</dt>
+    <dd>ការប្រើលើកដំបូងត្រូវទាញយកម៉ូដែល AI (ពីរបីវិនាទី)។ ផ្ទៃខាងក្រោយច្រើនពណ៌ ឬមានមនុស្សច្រើននាក់ក្នុងរូប ផ្តល់លទ្ធផលមិនសូវល្អ៖ សូមកាត់ (Crop) ឱ្យនៅតែមុខជាមុនសិន ឬចុច <b>Undo</b>។</dd>
+
+    <dt>ឪពុកម្តាយមិនបង្ហាញលើកាតទទួលកូន ឬខ្នងកាតឪពុកម្តាយទទេ។</dt>
+    <dd>ភ្ជាប់ឪពុកម្តាយទៅសិស្ស៖ Parent → Edit → <b>Children</b>។</dd>
+
+    <dt>ឪពុកម្តាយដែលមិនត្រូវគ្នាប្រើកាតរួមគ្នា។</dt>
+    <dd>Parent → Edit → <b>Share card with</b>៖ ជ្រើសដៃគូត្រឹមត្រូវ ឬ <i>Own card</i>។</dd>
+
+    <dt>ខ្ញុំបានបោះពុម្ពកាត ប៉ុន្តែវាមិនត្រូវបានកត់ត្រាថាបានបោះពុម្ព។</dt>
+    <dd>អ្នកបានចុច <b>Cancel</b> ចំពោះសំណួរ "Did the cards print correctly?"។ សូមបោះពុម្ពម្តងទៀត ឬកត់ត្រាដោយ <b>History → + Add manual entry</b>។</dd>
+
+    <dt>ខ្ញុំមើលមិនឃើញ Settings, Designer ឬ Users។</dt>
+    <dd>ផ្ទាំងទាំងនេះសម្រាប់តែអ្នកគ្រប់គ្រង (Admin)។ សូមស្នើអ្នកគ្រប់គ្រងឱ្យប្តូរតួនាទីរបស់អ្នក។</dd>
+  </dl>
+</section>
+
+<footer class="foot">ប្រព័ន្ធកាតសម្គាល់ខ្លួន · សៀវភៅណែនាំការប្រើប្រាស់</footer>
+</main>
+</div>
+
+<script>
+  const b = window.__brand;
+  if (b?.name) document.getElementById("school").textContent = b.name;
+  if (b?.logo) { const l = document.getElementById("logo"); l.src = b.logo; l.hidden = false; }
+  document.querySelectorAll(".shot img").forEach((img) => img.addEventListener("click", () => window.open(img.src, "_blank")));
+  document.querySelectorAll(".toc a").forEach((a) => a.addEventListener("click", () => {
+    if (matchMedia("(max-width: 900px)").matches) a.closest("details").open = false;
+  }));
+  if (matchMedia("(max-width: 900px)").matches) document.querySelector(".toc details").open = false;
+</script>
+</body>
+</html>

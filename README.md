@@ -278,4 +278,4 @@ A parent can have several vehicles, each with a **type** (Car, Motorbike, …), 
 
 ## User manual
 
-The manual for school staff is at `public/manual/index.html` (in the app: **❓ Help** in the top bar, or **User manual** on the sign-in page). It uses the school's logo and colours, works on phones, and prints one section per page (**🖨 Print** → Save as PDF to share it). The screenshots in `public/manual/img/` use invented sample names.
+The manual for school staff is at `public/manual/index.html`, with a Khmer version at `public/manual/km.html` (a link in the header switches language, and the choice is remembered) (in the app: **❓ Help** in the top bar, or **User manual** on the sign-in page). It uses the school's logo and colours, works on phones, and prints one section per page (**🖨 Print** → Save as PDF to share it). The screenshots in `public/manual/img/` use invented sample names.

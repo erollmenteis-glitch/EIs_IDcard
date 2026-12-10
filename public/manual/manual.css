@@ -85,3 +85,10 @@ h3 { margin: 1.3rem 0 .4rem; font-size: 1.1rem; }
   h2 .n { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* Khmer version */
+body.km { font-family: "Card Khmer", system-ui, sans-serif; line-height: 1.85; }
+body.km h1, body.km h2, body.km h3 { line-height: 1.6; }
+body.km ol { list-style-type: khmer; }
+.btn.lang { font-family: "Card Khmer", system-ui, sans-serif; }
+@media print { .btn.lang { display: none; } }
