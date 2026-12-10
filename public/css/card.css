@@ -57,7 +57,8 @@
 .card-name { font-size: 9pt; font-weight: 800; line-height: 1.1; text-transform: uppercase; color: #0b1220; }
 .card-name-local { font-size: 8pt; line-height: 1.2; margin-top: .3mm; }
 .card-row { display: flex; gap: 1.2mm; font-size: 6.5pt; line-height: 1.45; }
-.card-row span { color: #5b6472; min-width: 9mm; }
+.card-row span { color: #5b6472; min-width: 9mm; flex: none; white-space: nowrap; }
+.card-row b { min-width: 0; overflow-wrap: anywhere; }
 .card-row b { font-weight: 700; }
 .card-qr svg { width: 100%; height: 100%; display: block; }
 .card-foot {
@@ -167,3 +168,22 @@
 .guardians .child-photo { width: 9mm; height: 11.25mm; }
 .guardians .child-photo.shape-square, .guardians .child-photo.shape-rounded, .guardians .child-photo.shape-circle { width: 10mm; height: 10mm; }
 .card-custom .el-parents { display: grid; gap: 1.2mm; align-content: start; }
+
+/* parent card with father + mother */
+.pair-photos { display: flex; justify-content: center; gap: 2.5mm; }
+.pp { width: 21mm; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.pp .card-photo { width: 19mm; height: 23.75mm; flex: none; }
+.pp .card-photo.shape-square, .pp .card-photo.shape-rounded, .pp .card-photo.shape-circle { width: 19mm; height: 19mm; }
+.pp-role { font-size: 5pt; font-weight: 700; letter-spacing: .4mm; color: var(--c); margin-top: .6mm; }
+.pp-name { font-size: 6.3pt; font-weight: 800; line-height: 1.1; text-transform: uppercase; color: #0b1220; overflow-wrap: anywhere; }
+.pp-local { font-size: 6pt; line-height: 1.2; }
+.card-portrait .pair-body { grid-template-areas: "photos photos" "info qr"; }
+.card-portrait .pair-body .pair-photos { grid-area: photos; }
+.card-portrait .pair-body .card-row { line-height: 1.35; }
+.card-landscape .pair-body { gap: 2mm; }
+.card-landscape .pair-body .pair-photos { gap: 1.5mm; flex: none; }
+.card-landscape .pp { width: 16mm; }
+.card-landscape .pp .card-photo { width: 15mm; height: 18.75mm; }
+.card-landscape .pp .card-photo.shape-square, .card-landscape .pp .card-photo.shape-rounded, .card-landscape .pp .card-photo.shape-circle { width: 15mm; height: 15mm; }
+.card-landscape .pair-body .card-row span { min-width: 8mm; }
+.card-landscape .pair-body .card-row { font-size: 5.8pt; line-height: 1.3; }

@@ -1,5 +1,6 @@
 // Visual card designer: drag, resize and style elements on each card side.
 import { SHAPES } from "./photoshape.js";
+import { pairOf, pairContext } from "./family.js";
 import { esc } from "./cards.js";
 import { studentColor } from "./departments.js";
 import {
@@ -102,7 +103,20 @@ export function initDesigner(api) {
     }
     const sample = rec === SAMPLE[d.type] ? sampleWithDepts(rec, s) : rec;
     const color = d.type === "student" ? studentColor(sample, s) : s.parentColor;
-    return { vars: buildVars(d.type, sample, s, d.type === "family" ? parents : children), photoUrl: rec.photoUrl, photoAdj: rec.photoAdj,
+    const vars = buildVars(d.type, sample, s, d.type === "family" ? parents : children);
+    let photoSources = null;
+    if (d.type === "parent") {
+      const pair = rec === SAMPLE.parent
+        ? { father: { ...rec, fullName: "Sample Father", relationship: "Father" }, mother: { ...rec, parentId: "P-0002", fullName: "Sample Mother", relationship: "Mother" } }
+        : pairOf(rec, st().parents, s);
+      if (pair && rec !== SAMPLE.parent) {
+        for (const p of [pair.father, pair.mother]) if (!p.photoUrl && api.loadPhotos) api.loadPhotos("parent", p).then(() => p.photoUrl && render());
+      }
+      const pc = pairContext(rec, pair);
+      Object.assign(vars, pc.vars);
+      photoSources = pc.photoSources;
+    }
+    return { vars, photoUrl: rec.photoUrl, photoAdj: rec.photoAdj, photoSources,
       logoUrl: s.logoUrl, children, parents, color, settings: s };
   }
 
@@ -155,7 +169,7 @@ export function initDesigner(api) {
       ["letterSpacing", "Letter spacing (mm)", "num"], ["lineHeight", "Line height", "num"]],
     box: [["fill", "Fill colour", "fill"], ["borderColor", "Border colour", "color"], ["borderWidth", "Border (mm)", "num"],
       ["radius", "Corner radius (mm)", "num"], ["opacity", "Opacity (0–1)", "num"]],
-    photo: [["shape", "Shape", "shape"], ["objectFit", "Photo fit", ["cover", "contain"]]],
+    photo: [["source", "Whose photo", "source"], ["shape", "Shape", "shape"], ["objectFit", "Photo fit", ["cover", "contain"]]],
     image: [["src", "Image", "upload"], ["objectFit", "Fit", ["contain", "cover"]]],
     qr: [["value", "QR content — e.g. {id}", "text"]],
     children: [["columns", "Columns", "num"], ["max", "Max children", "num"], ["fontSize", "Size (pt)", "num"], ["color", "Colour", "color"]],
@@ -176,6 +190,8 @@ export function initDesigner(api) {
     if (kind === "fill") return `<label>${label}<span class="row"><input type="color" data-k="${key}" value="${esc(v || "#ffffff")}" ${v ? "" : "disabled"}/>
       <label class="check"><input type="checkbox" data-nofill="1" ${v ? "" : "checked"}/> none</label></span></label>`;
     if (kind === "font") return `<label>${label}<select data-k="${key}">${FONTS.map(([f, n]) => `<option value="${esc(f)}" ${f === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
+    if (kind === "source") return `<label>${label}<select data-k="${key}">${[["", "This card's person"], ["father", "Father (parent card)"], ["mother", "Mother (parent card)"]]
+      .map(([k, n]) => `<option value="${k}" ${k === (v || "") ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
     if (kind === "shape") return `<label>${label}<select data-k="${key}"><option value="">Box (use corner radius)</option>${Object.entries(SHAPES)
       .map(([k, x]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>`;
     if (kind === "upload") return `<label>${label}<input type="file" accept="image/*" data-upload="${key}"/></label>`;

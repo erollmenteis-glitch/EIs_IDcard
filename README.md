@@ -215,3 +215,15 @@ Templates and exports use the school's student-list layout:
   - To print, select students and click **+ Family cards**, which adds them to the print queue.
   - Family card prints are counted separately from the student's ID card.
   - In the Designer, use **Family front / Family back** and the **Parents list** element.
+
+## Father and mother on one parent card
+
+When a parent whose relationship is **Father** and one whose relationship is **Mother** share at least one child, they get one parent card together:
+
+- **Front:** both photos and names (FATHER / MOTHER), both phones, and vehicles.
+- **Back:** the children of both parents.
+- Adding either parent (or both) to the print queue gives one card; printing counts for both parents.
+- The QR code holds the father's Parent ID.
+- Other relationships (Grandmother, Guardian, …) keep their own card.
+- **Settings → Parent card** switches back to *One card per parent*.
+- In the Designer, a photo element can show the **Father** or **Mother**, and text can use `{fatherName}`, `{motherName}`, `{fatherPhone}`, `{motherPhone}`, and so on.

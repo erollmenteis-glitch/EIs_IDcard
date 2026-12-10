@@ -126,6 +126,34 @@ export function parentBack(p, s, children = []) {
     <div class="back-foot">${esc([s.address, s.phone].filter(Boolean).join(" • "))}</div>`);
 }
 
+/* ---------------- Parent card with father and mother ---------------- */
+
+export function parentPairFront(pair, s) {
+  const { father: f, mother: m } = pair;
+  const person = (p, label) => `
+    <div class="pp">
+      ${photo(p.photoUrl, "card-photo", s.parentPhotoShape, p.photoAdj)}
+      <div class="pp-role">${label}</div>
+      <div class="pp-name">${esc(p.fullName)}</div>
+      ${p.fullNameLocal ? `<div class="pp-local">${esc(p.fullNameLocal)}</div>` : ""}
+    </div>`;
+  const transport = [...new Set([f, m].map(transportText).filter(Boolean))].join(" / ");
+  return shell(s, "parent", "front", `
+    ${header(s, "PARENT CARD")}
+    <div class="card-body pair-body">
+      <div class="pair-photos">${person(f, "FATHER")}${person(m, "MOTHER")}</div>
+      <div class="card-info">
+        ${row("ID", [f.parentId, m.parentId].filter(Boolean).join(" / "))}
+        ${row("Father", f.phone)}
+        ${row("Mother", m.phone)}
+        ${row("Vehicle", transport)}
+        ${row("Valid", fmtDate(f.validUntil || m.validUntil || s.defaultValidUntil))}
+      </div>
+      <div class="card-qr">${qrSvg(f.parentId)}</div>
+    </div>
+    <div class="card-foot">${esc(s.academicYear || "")}</div>`);
+}
+
 /* ---------------- Family (pickup) card: one student + all their parents ---------------- */
 
 /** "Car • 2A-1234" */

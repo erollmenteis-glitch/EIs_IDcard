@@ -22,7 +22,8 @@ export const PLACEHOLDERS = {
     "department", "departmentLocal", "grade", "className", "gradeClass",
     "department2", "department2Local", "grade2", "className2", "gradeClass2",
     "gender", "dob", "bloodType", "emergencyPhone", "phone2", "validUntil"],
-  parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "phone2", "transport", "plateNumber", "transportPlate", "validUntil", "childrenNames"],
+  parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "phone2", "transport", "plateNumber", "transportPlate", "validUntil", "childrenNames",
+    "fatherName", "fatherNameLocal", "fatherPhone", "fatherId", "motherName", "motherNameLocal", "motherPhone", "motherId"],
   get family() { return [...this.student, "parentNames"]; },
   common: ["schoolName", "schoolNameLocal", "address", "schoolPhone", "website", "contact", "academicYear", "signatory", "backText"],
 };
@@ -147,9 +148,12 @@ function renderElement(e, ctx, editing) {
       return `<div ${attrs} style="${boxStyle(e)}"></div>`;
     case "photo": {
       const fit = e.objectFit || "cover";
-      const inner = ctx.photoUrl
-        ? `<img src="${esc(ctx.photoUrl)}" alt="" style="${adjStyle(ctx.photoAdj, fit)}" />`
-        : `<div class="el-placeholder">PHOTO</div>`;
+      // source: "" = the card's person, "father" / "mother" = that parent of the pair (parent cards)
+      const src = e.source ? ctx.photoSources?.[e.source] : { url: ctx.photoUrl, adj: ctx.photoAdj };
+      if (e.source && !src && !editing) return "";
+      const inner = src?.url
+        ? `<img src="${esc(src.url)}" alt="" style="${adjStyle(src.adj, fit)}" />`
+        : `<div class="el-placeholder">${e.source ? e.source.toUpperCase() : "PHOTO"}</div>`;
       const r = elementRadius(e);
       return `<div ${attrs} style="${boxStyle(e)}${r ? `;border-radius:${r}` : ""}">${inner}</div>`;
     }
