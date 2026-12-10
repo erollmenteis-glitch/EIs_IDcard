@@ -227,7 +227,7 @@ With 2 per card:
 - **Card front:** both photos, names and relationships, and both phones and vehicles.
 - **Card back:** the children of both parents.
 - **Printing:** adding either parent to the queue gives one card, and printing counts for both. The QR code holds the first parent's ID (the father, if there is one).
-- **Designer:** a photo element can show *Parent 1 / Parent 2* or *Father / Mother*. Text can use `{parent1Name}`, `{parent2Name}`, `{parent1Relation}`, `{fatherName}`, `{motherName}`, … .
+- **Designer → 2-parent front:** the design used for the front of cards shared by two parents (tick *Use this design when printing*). Single-parent cards keep using *Parent front*, and both use *Parent back*. Photo elements show *Parent 1 / Parent 2* or *Father / Mother*. Text can use `{parent1Name}`, `{parent2Name}`, `{parent1NameLocal}`, `{parent1Relation}`, `{parent1Phone}`, `{parent1Transport}`, `{vehicles}`, `{fatherName}`, `{motherName}`, … .
 
 ## Users
 

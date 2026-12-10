@@ -12,7 +12,7 @@ import { esc, fmtDate, qrSvg, CARD_W, CARD_H, guardianList } from "./cards.js";
 import { studies, studySummary } from "./departments.js";
 
 export const KINDS = [
-  ["student", "front"], ["student", "back"], ["parent", "front"], ["parent", "back"], ["family", "front"], ["family", "back"],
+  ["student", "front"], ["student", "back"], ["parent", "front"], ["parent", "back"], ["family", "front"], ["family", "back"], ["parent2", "front"],
 ];
 export const tplKey = (type, side, orientation) => `${type}_${side}_${orientation === "landscape" ? "landscape" : "portrait"}`;
 export const cardSize = (orientation) => orientation === "landscape" ? { w: CARD_W, h: CARD_H } : { w: CARD_H, h: CARD_W };
@@ -25,8 +25,10 @@ export const PLACEHOLDERS = {
   parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "phone2", "transport", "plateNumber", "transportPlate", "validUntil", "childrenNames",
     "fatherName", "fatherNameLocal", "fatherPhone", "fatherId", "motherName", "motherNameLocal", "motherPhone", "motherId",
     "parent1Name", "parent1NameLocal", "parent1Phone", "parent1Id", "parent1Relation",
-    "parent2Name", "parent2NameLocal", "parent2Phone", "parent2Id", "parent2Relation"],
+    "parent2Name", "parent2NameLocal", "parent2Phone", "parent2Id", "parent2Relation",
+    "parent1Transport", "parent2Transport", "vehicles"],
   get family() { return [...this.student, "parentNames"]; },
+  get parent2() { return this.parent; },
   common: ["schoolName", "schoolNameLocal", "address", "schoolPhone", "website", "contact", "academicYear", "signatory", "backText"],
 };
 
@@ -229,8 +231,56 @@ const T = (x, y, w, h, text, st = {}) => ({ id: newId(), type: "text", x, y, w, 
 const R = (x, y, w, h, fill, st = {}) => ({ id: newId(), type: "rect", x, y, w, h, fill, ...st });
 const El = (type, x, y, w, h, st = {}) => ({ id: newId(), type, x, y, w, h, ...st });
 
+/** Front of the card shared by two parents (Settings → 2 parents per card). */
+function twoParentFront(orientation, s) {
+  const c = s.parentColor || "#b45309";
+  const white = { color: "#ffffff" };
+  const photoSt = { borderColor: c, borderWidth: 0.4, radius: 1.2, fill: "#eef2f7" };
+  const role = { fontSize: 5, bold: true, color: c, align: "center", upper: true, letterSpacing: 0.3, fit: true };
+  const name = { fontSize: 6.3, bold: true, upper: true, align: "center", fit: true };
+  const local = { fontSize: 6, align: "center", fit: true };
+  const rows = ["ID: {parent1Id}", "{parent1Relation}: {parent1Phone}", "{parent2Relation}: {parent2Phone}", "Vehicle: {vehicles}", "Valid: {validUntil}"];
+  const person = (n, x, y, w, ph) => [
+    El("photo", x + (w - ph.w) / 2, y, ph.w, ph.h, { ...photoSt, source: `parent${n}` }),
+    T(x, y + ph.h + 0.6, w, 2.8, `{parent${n}Relation}`, role),
+    T(x, y + ph.h + 3.4, w, 3.6, `{parent${n}Name}`, name),
+    T(x, y + ph.h + 7, w, 3.2, `{parent${n}NameLocal}`, local),
+  ];
+  if (orientation === "landscape") {
+    const W = CARD_W;
+    return [
+      R(0, 0, W, 12, c),
+      El("logo", 2.5, 1.5, 9, 9, { radius: 4.5, fill: "#ffffff" }),
+      T(13, 1.2, 70, 5.8, "{schoolName}", { ...white, fontSize: 8, bold: true, upper: true, fit: true }),
+      T(13, 7, 70, 4, "{schoolNameLocal}", { ...white, fontSize: 6.5 }),
+      T(0, 12.4, W, 3.6, "PARENT CARD", { fontSize: 6, bold: true, color: c, align: "center", letterSpacing: 0.6 }),
+      ...person(1, 2, 16.5, 17, { w: 15, h: 18.75 }),
+      ...person(2, 19.5, 16.5, 17, { w: 15, h: 18.75 }),
+      ...rows.map((r, i) => T(38, 16.5 + i * 3.4, 31, 3.4, r, { fontSize: 5.8, fit: true })),
+      El("qr", 70, 33.5, 13, 13, { value: "{id}" }),
+      R(0, 50, W, 4, c),
+      T(0, 50, W, 4, "{academicYear}", { ...white, fontSize: 6, bold: true, align: "center" }),
+    ];
+  }
+  const W = CARD_H, H = CARD_W;
+  return [
+    R(0, 0, W, 14, c),
+    El("logo", 2.5, 2.5, 9, 9, { radius: 4.5, fill: "#ffffff" }),
+    T(13, 2, 39, 6.5, "{schoolName}", { ...white, fontSize: 7.5, bold: true, upper: true, fit: true, lineHeight: 1.1 }),
+    T(13, 8.5, 39, 4, "{schoolNameLocal}", { ...white, fontSize: 6.5 }),
+    T(0, 14.6, W, 3.6, "PARENT CARD", { fontSize: 6, bold: true, color: c, align: "center", letterSpacing: 0.6 }),
+    ...person(1, 3, 19, 23.5, { w: 20, h: 25 }),
+    ...person(2, 27.5, 19, 23.5, { w: 20, h: 25 }),
+    ...rows.map((r, i) => T(3, 57 + i * 3.4, 35, 3.4, r, { fontSize: 6.3, fit: true })),
+    El("qr", 39, 62, 12.5, 12.5, { value: "{id}" }),
+    R(0, H - 4, W, 4, c),
+    T(0, H - 4, W, 4, "{academicYear}", { ...white, fontSize: 6, bold: true, align: "center" }),
+  ];
+}
+
 /** A starting layout that looks like the built-in design. */
 export function defaultTemplate(type, side, orientation, s) {
+  if (type === "parent2") return { enabled: false, bgColor: "#ffffff", bgImage: "", elements: twoParentFront(orientation, s) };
   const c = type === "student" ? s.studentColor || "#1d4ed8" : s.parentColor || "#b45309";
   const white = { color: "#ffffff" };
   const label = { parent: "PARENT / GUARDIAN", family: "FAMILY PICKUP CARD" }[type] || "STUDENT ID CARD";

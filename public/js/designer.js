@@ -16,6 +16,7 @@ const SAMPLE = {
   parent: { parentId: "P-0001", fullName: "Sample Parent", relationship: "Mother", phone: "012 345 678", studentIds: [] },
 };
 SAMPLE.family = SAMPLE.student;
+SAMPLE.parent2 = SAMPLE.parent;
 const SAMPLE_PARENTS = [
   { fullName: "Sample Mother", relationship: "Mother", phone: "012 345 678", transport: "Car", plateNumber: "2A-1234" },
   { fullName: "Sample Father", relationship: "Father", phone: "098 765 432", transport: "Motorbike", plateNumber: "1B-5678" },
@@ -47,6 +48,7 @@ export function initDesigner(api) {
     type: "student", side: "front", tpl: null, key: "", sel: null, dirty: false, zoom: 2.2, drag: null, history: [],
   };
   const st = () => api.state;
+  const isParent = () => d.type === "parent" || d.type === "parent2";
   const orientation = () => st().settings.orientation === "landscape" ? "landscape" : "portrait";
 
   /* ---------- loading ---------- */
@@ -68,7 +70,11 @@ export function initDesigner(api) {
   }
 
   function fillSamples() {
-    const list = d.type === "parent" ? st().parents : st().students;
+    let list = isParent() ? st().parents : st().students;
+    if (d.type === "parent2") {
+      const paired = list.filter((p) => pairOf(p, st().parents, st().settings)?.first === p);
+      if (paired.length) list = paired;
+    }
     const cur = $("#d-sample").value;
     $("#d-sample").innerHTML = `<option value="">Sample data</option>` +
       list.slice(0, 200).map((r) => `<option value="${esc(r._id)}">${esc(r.fullName)} (${esc(r.studentId || r.parentId)})</option>`).join("");
@@ -82,22 +88,22 @@ export function initDesigner(api) {
 
   async function loadSampleAndRender() {
     const id = $("#d-sample").value;
-    const rec = (d.type === "parent" ? st().parents : st().students).find((r) => r._id === id);
-    if (rec && api.loadPhotos) await api.loadPhotos(d.type, rec);
+    const rec = (isParent() ? st().parents : st().students).find((r) => r._id === id);
+    if (rec && api.loadPhotos) await api.loadPhotos(isParent() ? "parent" : d.type, rec);
     render();
   }
 
   function context() {
     const s = st().settings;
     const id = $("#d-sample").value;
-    const list = d.type === "parent" ? st().parents : st().students;
+    const list = isParent() ? st().parents : st().students;
     const rec = list.find((r) => r._id === id) || SAMPLE[d.type];
     let children = [], parents = [];
     if (d.type === "family") {
       parents = rec === SAMPLE.family ? [] : st().parents.filter((p) => (p.studentIds || []).includes(rec._id));
       if (!parents.length) parents = SAMPLE_PARENTS;
     }
-    if (d.type === "parent") {
+    if (isParent()) {
       children = (rec.studentIds || []).map((sid) => st().students.find((x) => x._id === sid)).filter(Boolean);
       if (!children.length) children = [SAMPLE_CHILD, { ...SAMPLE_CHILD, fullName: "Second Child", studentId: "S-0002" }];
     }
@@ -105,12 +111,12 @@ export function initDesigner(api) {
     const color = d.type === "student" ? studentColor(sample, s) : s.parentColor;
     const vars = buildVars(d.type, sample, s, d.type === "family" ? parents : children);
     let photoSources = null;
-    if (d.type === "parent") {
-      const pair = rec === SAMPLE.parent
+    if (isParent()) {
+      const pair = rec === SAMPLE[d.type]
         ? (() => { const f = { ...rec, fullName: "Sample Father", relationship: "Father" }, m = { ...rec, parentId: "P-0002", fullName: "Sample Mother", relationship: "Mother" };
             return { first: f, second: m, father: f, mother: m }; })()
         : pairOf(rec, st().parents, s);
-      if (pair && rec !== SAMPLE.parent) {
+      if (pair && rec !== SAMPLE[d.type]) {
         for (const p of [pair.first, pair.second]) if (!p.photoUrl && api.loadPhotos) api.loadPhotos("parent", p).then(() => p.photoUrl && render());
       }
       const pc = pairContext(rec, pair);

@@ -77,6 +77,10 @@ export function pairContext(p, pair) {
   }
   vars.parent1Relation = one?.relationship;
   vars.parent2Relation = two?.relationship;
+  const tr = (r) => (r ? [r.transport, r.plateNumber].filter(Boolean).join(" • ") : "");
+  vars.parent1Transport = tr(one);
+  vars.parent2Transport = tr(two);
+  vars.vehicles = [...new Set([tr(one), tr(two)].filter(Boolean))].join(" / ");
   const src = (r) => (r ? { url: r.photoUrl, adj: r.photoAdj } : null);
   return { vars, photoSources: { father: src(f), mother: src(m), parent1: src(one), parent2: src(two) } };
 }

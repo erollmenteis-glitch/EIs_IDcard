@@ -902,7 +902,9 @@ function cardSides(type, rec, s = state.settings, sampleKids = null) {
     settings: s,
   };
   return ["front", "back"].map((side, i) => {
-    const tpl = state.templates[tplKey(type, side, s.orientation)];
+    // Two parents on one card use the "2-parent front" design (the back is the normal parent back).
+    const key = pair && side === "front" ? tplKey("parent2", "front", s.orientation) : tplKey(type, side, s.orientation);
+    const tpl = state.templates[key];
     return tpl?.enabled ? renderTemplate(tpl, s.orientation, type, ctx) : builtIn[i];
   });
 }
