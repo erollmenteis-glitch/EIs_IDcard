@@ -58,7 +58,13 @@ jobs:
       - name: Write service account key
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::error::Repository secret FIREBASE_SERVICE_ACCOUNT is empty or missing. Add it under Settings > Secrets and variables > Actions > Secrets (Repository secrets, not Environment/Codespaces/Dependabot)."
+            exit 1
+          fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d.get('type')=='service_account', 'not a service account key'; print('Service account:', d['client_email'])" "$RUNNER_TEMP/sa.json"
       - name: Deploy hosting, Firestore rules and Storage rules
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
