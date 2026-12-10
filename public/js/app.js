@@ -8,6 +8,7 @@ import { esc, fmtDate, studentFront, studentBack, parentFront, parentBack, pageS
 import { SPEC, readTable, prepareImport, exportRecords, downloadTemplate } from "./importexport.js";
 import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
 import { initDesigner, fileToDataUrl } from "./designer.js";
+import { studies, studentColor, findDept } from "./departments.js";
 
 // Background removal loads a 16 MB model, so only fetch it when first used.
 let bgModule = null;
@@ -28,6 +29,7 @@ const DEFAULT_SETTINGS = {
   defaultValidUntil: "2027-07-31",
   signatory: "Principal",
   autoRemoveBg: "no",
+  departments: [],
   studentBackText: "",
   parentBackText: "",
   offsetX: 0,
@@ -149,17 +151,37 @@ $("#nav").addEventListener("click", (e) => {
 function filteredStudents() {
   const q = $("#student-search").value.trim().toLowerCase();
   const g = $("#student-grade-filter").value;
+  const dep = $("#student-dept-filter").value;
+  const inDept = (s) => [s.department, s.department2].some((x) =>
+    (findDept(x, state.settings)?.name || String(x ?? "").trim()) === dep);
   return state.students.filter((s) =>
-    (!g || s.grade === g) &&
-    (!q || [s.studentId, s.fullName, s.fullNameLocal, s.grade, s.className].join(" ").toLowerCase().includes(q)));
+    (!g || s.grade === g || s.grade2 === g) &&
+    (!dep || (dep === "__none" ? !s.department && !s.department2 : inDept(s))) &&
+    (!q || [s.studentId, s.fullName, s.fullNameLocal, s.department, s.grade, s.className, s.department2, s.grade2, s.className2]
+      .join(" ").toLowerCase().includes(q)));
+}
+
+function deptNames() {
+  const names = (state.settings.departments || []).map((d) => d.name).filter(Boolean);
+  for (const s of state.students) {
+    for (const x of [s.department, s.department2]) {
+      const n = findDept(x, state.settings)?.name || String(x ?? "").trim();
+      if (n && !names.includes(n)) names.push(n);
+    }
+  }
+  return names;
 }
 
 function renderStudents() {
   const q = $("#student-search").value.trim().toLowerCase();
   const g = $("#student-grade-filter").value;
-  const grades = [...new Set(state.students.map((s) => s.grade).filter(Boolean))].sort();
+  const grades = [...new Set(state.students.flatMap((s) => [s.grade, s.grade2]).filter(Boolean))].sort();
   const sel = $("#student-grade-filter");
   sel.innerHTML = `<option value="">All grades</option>` + grades.map((x) => `<option ${x === g ? "selected" : ""}>${esc(x)}</option>`).join("");
+  const dep = $("#student-dept-filter").value;
+  $("#student-dept-filter").innerHTML = `<option value="">All departments</option>` +
+    deptNames().map((x) => `<option ${x === dep ? "selected" : ""}>${esc(x)}</option>`).join("") +
+    `<option value="__none" ${dep === "__none" ? "selected" : ""}>No department</option>`;
 
   const rows = filteredStudents();
 
@@ -169,7 +191,8 @@ function renderStudents() {
       <td>${s.thumb ? `<img class="thumb" src="${esc(s.thumb)}" alt="" />` : `<div class="thumb"></div>`}</td>
       <td>${esc(s.studentId)}</td>
       <td><b>${esc(s.fullName)}</b>${s.fullNameLocal ? `<br><span class="muted">${esc(s.fullNameLocal)}</span>` : ""}</td>
-      <td>${esc([s.grade, s.className].filter(Boolean).join(" / "))}</td>
+      <td>${studies(s, state.settings).map((x) => `<div class="study-line"><span class="dept-dot" style="background:${esc(x.color || "transparent")}"></span>${
+        x.department ? `<b>${esc(x.department)}</b> ` : ""}${esc(x.gradeClass)}</div>`).join("")}</td>
       <td>${fmtDate(s.validUntil || state.settings.defaultValidUntil)}</td>
       <td>${s.printCount ? `<span class="tag">${s.printCount}×</span>` : `<span class="tag no">no</span>`}</td>
       <td class="actions">
@@ -184,6 +207,7 @@ function renderStudents() {
 }
 $("#student-search").addEventListener("input", renderStudents);
 $("#student-grade-filter").addEventListener("change", renderStudents);
+$("#student-dept-filter").addEventListener("change", renderStudents);
 $("#student-check-all").addEventListener("change", (e) => $$("#student-rows .row-check").forEach((c) => (c.checked = e.target.checked)));
 
 $("#student-rows").addEventListener("click", async (e) => {
@@ -220,7 +244,20 @@ function openStudent(st) {
   const f = $("#student-form");
   f.reset();
   $("#student-form-title").textContent = st ? "Edit student" : "New student";
-  for (const el of f.elements) if (el.name) el.value = st?.[el.name] ?? "";
+  f.querySelectorAll("[data-dept-select]").forEach((sel) => {
+    const cur = String(st?.[sel.name] ?? "").trim();
+    const canon = findDept(cur, state.settings)?.name || cur;
+    const names = (state.settings.departments || []).map((d) => d.name).filter(Boolean);
+    if (canon && !names.includes(canon)) names.push(canon);
+    sel.innerHTML = `<option value="">${sel.name === "department" ? "(none)" : "(none: one department only)"}</option>` +
+      names.map((n) => `<option>${esc(n)}</option>`).join("");
+  });
+  for (const el of f.elements) {
+    if (!el.name) continue;
+    const v = st?.[el.name] ?? "";
+    el.value = el.dataset.deptSelect !== undefined ? findDept(v, state.settings)?.name || v : v;
+  }
+  if (!st && (state.settings.departments || []).length === 1) f.department.value = state.settings.departments[0].name;
   if (!st) f.validUntil.value = state.settings.defaultValidUntil || "";
   f.studentId.readOnly = !!st;
   showDialogPhoto("student", st);
@@ -355,7 +392,7 @@ $("#parent-child-search").addEventListener("input", (e) => {
     !state.parentChildren.includes(s._id) &&
     [s.studentId, s.fullName, s.fullNameLocal].join(" ").toLowerCase().includes(q)).slice(0, 8) : [];
   $("#parent-child-results").innerHTML = hits.map((s) =>
-    `<div data-id="${esc(s._id)}">${esc(s.fullName)} — ${esc(s.studentId)} ${esc([s.grade, s.className].filter(Boolean).join(" / "))}</div>`).join("");
+    `<div data-id="${esc(s._id)}">${esc(s.fullName)} — ${esc(s.studentId)} ${esc(studies(s, state.settings).map((x) => x.text).join(" • "))}</div>`).join("");
 });
 $("#parent-child-search").addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
 $("#parent-child-results").addEventListener("click", (e) => {
@@ -483,7 +520,7 @@ async function savePhoto(type, id, blob) {
 
 async function showDialogPhoto(p, rec) {
   const img = $(`#${p}-photo-preview`);
-  img.src = rec?.thumb || "";
+  if (rec?.thumb) img.src = rec.thumb; else img.removeAttribute("src");
   if (!rec?.photoV) return;
   await ensurePhotos(p, [rec]);
   if (state.editing === rec && !state.pendingPhoto && rec.photoUrl) img.src = rec.photoUrl;
@@ -596,6 +633,7 @@ async function buildImportPreview() {
   const plan = prepareImport(importType, table, {
     existing: new Map(list.map((r) => [r._id, r])),
     studentIds: new Set(state.students.map((s) => s._id)),
+    departments: state.settings.departments || [],
   });
   const skip = $("#import-mode").value === "skip";
   const toWrite = plan.records.filter((r) => r.isNew || !skip);
@@ -709,7 +747,8 @@ function cardSides(type, rec, s = state.settings, sampleKids = null) {
     : [parentFront(rec, s), parentBack(rec, s, kids)];
   const ctx = {
     vars: buildVars(type, rec, s, kids), photoUrl: rec.photoUrl, logoUrl: s.logoUrl, children: kids,
-    color: type === "parent" ? s.parentColor : s.studentColor,
+    color: type === "parent" ? s.parentColor : studentColor(rec, s),
+    settings: s,
   };
   return ["front", "back"].map((side, i) => {
     const tpl = state.templates[tplKey(type, side, s.orientation)];
@@ -864,7 +903,49 @@ async function loadHistory() {
 }
 
 /* ============================ settings ============================ */
+/* ---------- departments editor (Settings) ---------- */
+let deptDraft = [];
+function renderDeptRows() {
+  const admin = state.role === "admin";
+  $("#dept-rows").innerHTML = deptDraft.map((d, i) => `
+    <tr data-i="${i}">
+      <td><input data-f="name" value="${esc(d.name)}" placeholder="Khmer Program" ${admin ? "" : "disabled"} /></td>
+      <td><input data-f="short" value="${esc(d.short)}" placeholder="KH" style="width:5rem" ${admin ? "" : "disabled"} /></td>
+      <td><input data-f="nameLocal" value="${esc(d.nameLocal)}" ${admin ? "" : "disabled"} /></td>
+      <td class="row"><input type="color" data-f="color" value="${esc(d.color || "#1d4ed8")}" ${d.color ? "" : "disabled"} ${admin ? "" : "disabled"} />
+        <label class="check"><input type="checkbox" data-usecolor ${d.color ? "checked" : ""} ${admin ? "" : "disabled"} /> use</label></td>
+      <td>${admin ? `<button type="button" class="btn small danger" data-del="${i}">✕</button>` : ""}</td>
+    </tr>`).join("") || `<tr><td colspan="5" class="muted small">No departments yet.</td></tr>`;
+}
+$("#dept-rows").addEventListener("input", (e) => {
+  const tr = e.target.closest("tr[data-i]");
+  if (!tr) return;
+  const d = deptDraft[+tr.dataset.i];
+  if (e.target.dataset.usecolor !== undefined) {
+    const c = tr.querySelector("[data-f=color]");
+    c.disabled = !e.target.checked;
+    d.color = e.target.checked ? c.value : "";
+  } else if (e.target.dataset.f) {
+    d[e.target.dataset.f] = e.target.value;
+  }
+  renderSettingsPreview();
+});
+$("#dept-rows").addEventListener("click", (e) => {
+  const i = e.target.dataset.del;
+  if (i === undefined) return;
+  deptDraft.splice(+i, 1);
+  renderDeptRows();
+  renderSettingsPreview();
+});
+$("#btn-dept-add").addEventListener("click", () => {
+  deptDraft.push({ name: "", short: "", nameLocal: "", color: "" });
+  renderDeptRows();
+  $("#dept-rows tr:last-child [data-f=name]")?.focus();
+});
+
 function fillSettingsForm() {
+  deptDraft = (state.settings.departments || []).map((d) => ({ ...d }));
+  renderDeptRows();
   const f = $("#settings-form");
   for (const el of f.elements) if (el.name) el.value = state.settings[el.name] ?? "";
   const lp = $("#logo-preview");
@@ -877,13 +958,18 @@ function fillSettingsForm() {
 function readSettingsForm() {
   const data = Object.fromEntries(new FormData($("#settings-form")).entries());
   for (const k of ["offsetX", "offsetY", "bleed"]) data[k] = Number(data[k]) || DEFAULT_SETTINGS[k];
+  data.departments = deptDraft
+    .map((d) => ({ name: String(d.name || "").trim(), short: String(d.short || "").trim(), nameLocal: String(d.nameLocal || "").trim(), color: d.color || "" }))
+    .filter((d) => d.name);
   return { ...state.settings, ...data };
 }
 
 async function renderSettingsPreview() {
   const s = readSettingsForm();
   await ensureCardPhotos([{ type: "student", rec: state.students[0] }, { type: "parent", rec: state.parents[0] }].filter((q) => q.rec));
-  const demoStudent = state.students[0] || { studentId: "S-0001", fullName: "Sample Student", grade: "Grade 5", className: "A", dob: "2016-04-12", bloodType: "O+", emergencyPhone: "012 345 678" };
+  const [d1, d2] = s.departments;
+  const demoStudent = state.students[0] || { studentId: "S-0001", fullName: "Sample Student", department: d1?.name, grade: "Grade 5", className: "A",
+    department2: d2?.name, grade2: d2 ? "Level 3" : "", className2: d2 ? "B" : "", dob: "2016-04-12", bloodType: "O+", emergencyPhone: "012 345 678" };
   const demoParent = state.parents[0] || { parentId: "P-0001", fullName: "Sample Parent", relationship: "Mother", phone: "012 345 678", studentIds: [] };
   const kids = (demoParent.studentIds || []).map(studentById).filter(Boolean);
   $("#settings-preview").innerHTML = cardSides("student", demoStudent, s).join("") +

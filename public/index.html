@@ -45,6 +45,7 @@
       <section id="tab-students" class="tab">
         <div class="toolbar">
           <input type="search" id="student-search" placeholder="Search name, ID, class…" />
+          <select id="student-dept-filter"><option value="">All departments</option></select>
           <select id="student-grade-filter"><option value="">All grades</option></select>
           <span class="spacer"></span>
           <button class="btn" id="btn-student-import">⬆ Import</button>
@@ -55,7 +56,7 @@
         <table class="grid">
           <thead><tr>
             <th><input type="checkbox" id="student-check-all" /></th>
-            <th>Photo</th><th>Student ID</th><th>Name</th><th>Grade / Class</th><th>Valid until</th><th>Printed</th><th></th>
+            <th>Photo</th><th>Student ID</th><th>Name</th><th>Department / Grade / Class</th><th>Valid until</th><th>Printed</th><th></th>
           </tr></thead>
           <tbody id="student-rows"></tbody>
         </table>
@@ -184,6 +185,18 @@
             <label>Logo <input type="file" id="logo-file" accept="image/*" /></label>
             <img id="logo-preview" class="logo-preview hidden" alt="logo" />
           </fieldset>
+          <fieldset class="dept-settings">
+            <legend>Departments</legend>
+            <p class="muted small">For example "Khmer Program" and "English Program". A student has a main department and can
+              study in a second one. The short label is printed on the card (e.g. "KH: Grade 5 / A"). A colour is optional:
+              it replaces the student card colour for students whose main department it is.</p>
+            <table class="dept-table">
+              <thead><tr><th>Name</th><th>Short label</th><th>Name (2nd language)</th><th>Card colour</th><th></th></tr></thead>
+              <tbody id="dept-rows"></tbody>
+            </table>
+            <div><button type="button" class="btn small" id="btn-dept-add">+ Add department</button></div>
+            <p class="muted small">Renaming a department doesn't change students already assigned to the old name.</p>
+          </fieldset>
           <fieldset>
             <legend>Card design</legend>
             <label>Orientation
@@ -251,8 +264,18 @@
       <label>Name (second language) <input name="fullNameLocal" /></label>
       <label>Gender <select name="gender"><option value=""></option><option>Male</option><option>Female</option></select></label>
       <label>Date of birth <input type="date" name="dob" /></label>
-      <label>Grade <input name="grade" /></label>
-      <label>Class / Section <input name="className" /></label>
+      <fieldset class="wide study">
+        <legend>Department 1 (main)</legend>
+        <label>Department <select name="department" data-dept-select></select></label>
+        <label>Grade / Level <input name="grade" /></label>
+        <label>Class / Section <input name="className" /></label>
+      </fieldset>
+      <fieldset class="wide study">
+        <legend>Department 2 (optional, for students who study in two departments)</legend>
+        <label>Department <select name="department2" data-dept-select></select></label>
+        <label>Grade / Level <input name="grade2" /></label>
+        <label>Class / Section <input name="className2" /></label>
+      </fieldset>
       <label>Blood type <input name="bloodType" /></label>
       <label>Emergency phone <input name="emergencyPhone" /></label>
       <label>Valid until <input type="date" name="validUntil" /></label>

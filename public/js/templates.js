@@ -8,6 +8,7 @@
 // Text may contain {placeholders} that are filled from the record and settings.
 
 import { esc, fmtDate, qrSvg, CARD_W, CARD_H } from "./cards.js";
+import { studies, studySummary } from "./departments.js";
 
 export const KINDS = [
   ["student", "front"], ["student", "back"], ["parent", "front"], ["parent", "back"],
@@ -16,7 +17,10 @@ export const tplKey = (type, side, orientation) => `${type}_${side}_${orientatio
 export const cardSize = (orientation) => orientation === "landscape" ? { w: CARD_W, h: CARD_H } : { w: CARD_H, h: CARD_W };
 
 export const PLACEHOLDERS = {
-  student: ["fullName", "fullNameLocal", "studentId", "grade", "className", "gradeClass", "gender", "dob", "bloodType", "emergencyPhone", "validUntil"],
+  student: ["fullName", "fullNameLocal", "studentId", "study1", "study2", "studies",
+    "department", "departmentLocal", "grade", "className", "gradeClass",
+    "department2", "department2Local", "grade2", "className2", "gradeClass2",
+    "gender", "dob", "bloodType", "emergencyPhone", "validUntil"],
   parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "validUntil", "childrenNames"],
   common: ["schoolName", "schoolNameLocal", "address", "schoolPhone", "website", "contact", "academicYear", "signatory", "backText"],
 };
@@ -36,6 +40,16 @@ export const FONTS = [
 
 /* ---------------- placeholder values ---------------- */
 
+// {study1} = "KH: Grade 5 / A", {study2} = second department, {studies} = both on one line.
+function studyVars(rec, s) {
+  const [a = {}, b = {}] = studies(rec, s);
+  return {
+    study1: a.text, study2: b.text, studies: studySummary(rec, s),
+    department: a.department, departmentLocal: a.departmentLocal, grade: a.grade, className: a.className, gradeClass: a.gradeClass,
+    department2: b.department, department2Local: b.departmentLocal, grade2: b.grade, className2: b.className, gradeClass2: b.gradeClass,
+  };
+}
+
 export function buildVars(type, rec, s, children = []) {
   const v = {
     schoolName: s.schoolName, schoolNameLocal: s.schoolNameLocal, address: s.address,
@@ -46,8 +60,8 @@ export function buildVars(type, rec, s, children = []) {
   };
   if (type === "student") {
     Object.assign(v, {
-      studentId: rec.studentId, grade: rec.grade, className: rec.className,
-      gradeClass: [rec.grade, rec.className].filter(Boolean).join(" / "),
+      studentId: rec.studentId,
+      ...studyVars(rec, s),
       gender: rec.gender, dob: fmtDate(rec.dob), bloodType: rec.bloodType, emergencyPhone: rec.emergencyPhone,
       backText: s.studentBackText || "This card is the property of the school. If found, please return it to the school office.",
       id: rec.studentId,
@@ -150,7 +164,7 @@ function renderElement(e, ctx, editing) {
       const list = kids.slice(0, +e.max || 4).map((c) => `
         <div class="child">
           ${c.photoUrl ? `<img class="child-photo" src="${esc(c.photoUrl)}" alt="" />` : `<div class="child-photo card-photo-empty">PHOTO</div>`}
-          <div><b>${esc(c.fullName)}</b><br><span>${esc([c.studentId, c.grade, c.className].filter(Boolean).join(" • "))}</span></div>
+          <div><b>${esc(c.fullName)}</b><br><span>${esc([c.studentId, studySummary(c, ctx.settings || {})].filter(Boolean).join(" • "))}</span></div>
         </div>`).join("");
       return `<div ${attrs} style="${boxStyle(e)};font-size:${+e.fontSize || 6}pt;color:${e.color || "#111"};grid-template-columns:repeat(${cols},1fr)">${list || (editing ? '<div class="el-placeholder">CHILDREN LIST</div>' : "")}</div>`;
     }
@@ -197,7 +211,7 @@ export function defaultTemplate(type, side, orientation, s) {
   const label = type === "parent" ? "PARENT / GUARDIAN" : "STUDENT ID CARD";
   const rows = type === "parent"
     ? ["ID: {parentId}", "Relation: {relationship}", "Phone: {phone}", "Valid: {validUntil}"]
-    : ["ID: {studentId}", "Grade: {gradeClass}", "Valid: {validUntil}"];
+    : ["ID: {studentId}", "{study1}", "{study2}", "Valid: {validUntil}"];
   const photoSt = { borderColor: c, borderWidth: 0.4, radius: 1.2, fill: "#eef2f7" };
   let els;
 

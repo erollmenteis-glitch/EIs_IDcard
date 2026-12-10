@@ -1,5 +1,6 @@
 // Visual card designer: drag, resize and style elements on each card side.
 import { esc } from "./cards.js";
+import { studentColor } from "./departments.js";
 import {
   KINDS, tplKey, cardSize, PLACEHOLDERS, FONTS, renderTemplate, fitText, defaultTemplate, newId, buildVars,
 } from "./templates.js";
@@ -9,10 +10,17 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 const PX_PER_MM = 96 / 25.4;
 
 const SAMPLE = {
-  student: { studentId: "S-0001", fullName: "Sample Student", fullNameLocal: "", grade: "Grade 5", className: "A", gender: "Female", dob: "2016-04-12", bloodType: "O+", emergencyPhone: "012 345 678" },
+  student: { studentId: "S-0001", fullName: "Sample Student", fullNameLocal: "", department: "", grade: "Grade 5", className: "A", department2: "", grade2: "Level 3", className2: "B", gender: "Female", dob: "2016-04-12", bloodType: "O+", emergencyPhone: "012 345 678" },
   parent: { parentId: "P-0001", fullName: "Sample Parent", relationship: "Mother", phone: "012 345 678", studentIds: [] },
 };
 const SAMPLE_CHILD = { studentId: "S-0001", fullName: "Sample Student", grade: "Grade 5", className: "A" };
+
+// The sample student studies in the first two configured departments.
+function sampleWithDepts(rec, s) {
+  if (rec !== SAMPLE.student) return rec;
+  const [d1, d2] = s.departments || [];
+  return { ...rec, department: d1?.name || "", department2: d2?.name || "", ...(d2 ? {} : { grade2: "", className2: "" }) };
+}
 
 const ADDERS = {
   text: () => ({ type: "text", w: 30, h: 5, text: "New text", fontSize: 7, color: "#111111", align: "left", valign: "middle" }),
@@ -81,8 +89,9 @@ export function initDesigner(api) {
       children = (rec.studentIds || []).map((sid) => st().students.find((x) => x._id === sid)).filter(Boolean);
       if (!children.length) children = [SAMPLE_CHILD, { ...SAMPLE_CHILD, fullName: "Second Child", studentId: "S-0002" }];
     }
-    const color = d.type === "parent" ? s.parentColor : s.studentColor;
-    return { vars: buildVars(d.type, rec, s, children), photoUrl: rec.photoUrl, logoUrl: s.logoUrl, children, color };
+    const sample = rec === SAMPLE[d.type] ? sampleWithDepts(rec, s) : rec;
+    const color = d.type === "parent" ? s.parentColor : studentColor(sample, s);
+    return { vars: buildVars(d.type, sample, s, children), photoUrl: rec.photoUrl, logoUrl: s.logoUrl, children, color, settings: s };
   }
 
   /* ---------- rendering ---------- */

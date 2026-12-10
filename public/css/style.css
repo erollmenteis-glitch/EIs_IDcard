@@ -147,3 +147,14 @@ dialog.wide-dialog { max-width: 980px; }
 .preview-table th { position: sticky; top: 0; }
 .cols-map { font-size: 12px; }
 .cols-map code.unk { background: #fef3c7; }
+
+/* departments */
+.form-grid fieldset.study { border: 1px solid var(--border); border-radius: 8px; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: .6rem; padding: .6rem .8rem; }
+.form-grid fieldset.study legend { font-size: 12px; font-weight: 600; color: #374151; }
+.study-line { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.dept-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.settings .dept-settings { grid-column: 1 / -1; }
+.dept-table { border-collapse: collapse; width: 100%; }
+.dept-table th { text-align: left; font-size: 12px; color: var(--muted); padding: .2rem .3rem; }
+.dept-table td { padding: .2rem .3rem; }
+.dept-table input:not([type=color]):not([type=checkbox]) { width: 100%; }

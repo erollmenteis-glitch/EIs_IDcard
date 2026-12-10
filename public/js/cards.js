@@ -1,3 +1,5 @@
+import { studies, studySummary, studentColor } from "./departments.js";
+
 // Card rendering. Every card is drawn at true CR80 size (85.6 × 54 mm) so it
 // prints 1:1 on a HiTi card printer.
 
@@ -40,9 +42,9 @@ function header(s, label) {
     <div class="card-label">${esc(label)}</div>`;
 }
 
-function shell(s, kind, side, inner) {
+function shell(s, kind, side, inner, colorOverride) {
   const o = s.orientation === "landscape" ? "landscape" : "portrait";
-  const color = kind === "parent" ? s.parentColor || "#b45309" : s.studentColor || "#1d4ed8";
+  const color = colorOverride || (kind === "parent" ? s.parentColor || "#b45309" : s.studentColor || "#1d4ed8");
   return `<div class="card card-${o} card-${kind} card-${side}" style="--c:${esc(color)}">${inner}</div>`;
 }
 
@@ -53,7 +55,6 @@ function row(label, value) {
 /* ---------------- Student ---------------- */
 
 export function studentFront(st, s) {
-  const gradeClass = [st.grade, st.className].filter(Boolean).join(" / ");
   return shell(s, "student", "front", `
     ${header(s, "STUDENT ID CARD")}
     <div class="card-body">
@@ -62,12 +63,12 @@ export function studentFront(st, s) {
         <div class="card-name">${esc(st.fullName)}</div>
         ${st.fullNameLocal ? `<div class="card-name-local">${esc(st.fullNameLocal)}</div>` : ""}
         ${row("ID", st.studentId)}
-        ${row("Grade", gradeClass)}
+        ${studies(st, s).map((x) => row(x.label, x.gradeClass)).join("")}
         ${row("Valid", fmtDate(st.validUntil || s.defaultValidUntil))}
       </div>
       <div class="card-qr">${qrSvg(st.studentId)}</div>
     </div>
-    <div class="card-foot">${esc(s.academicYear || "")}</div>`);
+    <div class="card-foot">${esc(s.academicYear || "")}</div>`, studentColor(st, s));
 }
 
 export function studentBack(st, s) {
@@ -86,7 +87,7 @@ export function studentBack(st, s) {
     <div class="back-sign">
       <div class="sign-line">${esc(s.signatory || "Principal")}</div>
     </div>
-    <div class="back-foot">${esc([s.address, s.phone, s.website].filter(Boolean).join(" • "))}</div>`);
+    <div class="back-foot">${esc([s.address, s.phone, s.website].filter(Boolean).join(" • "))}</div>`, studentColor(st, s));
 }
 
 /* ---------------- Parent ---------------- */
@@ -113,7 +114,7 @@ export function parentBack(p, s, children = []) {
   const list = children.slice(0, 4).map((c) => `
     <div class="child">
       ${photo(c.photoUrl, "child-photo")}
-      <div><b>${esc(c.fullName)}</b><br><span>${esc([c.studentId, c.grade, c.className].filter(Boolean).join(" • "))}</span></div>
+      <div><b>${esc(c.fullName)}</b><br><span>${esc([c.studentId, studySummary(c, s)].filter(Boolean).join(" • "))}</span></div>
     </div>`).join("");
   return shell(s, "parent", "back", `
     <div class="back-title">Authorized to pick up</div>

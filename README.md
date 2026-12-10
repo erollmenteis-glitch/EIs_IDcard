@@ -15,6 +15,7 @@ on a **HiTi card printer** (CS-200e, CS-220e, CS-290e and similar).
 | Students | Add, edit, delete and search students. Filter by grade. Take or upload a photo (auto-cropped to 4:5). Import from CSV. |
 | Parents | Parent / guardian / driver records linked to one or more students. The back of the card lists the children they may pick up, with photos. |
 | Cards | True CR80 size (85.6 × 54 mm), portrait or landscape. School logo, colours, QR code with the ID, a front and a back. |
+| Departments | Configure departments (e.g. Khmer Program, English Program) in Settings, with a short card label and an optional card colour. A student has a main department and can study in a **second department**, each with its own grade and class. Both appear on the card ("KH Grade 5 / A", "EN Level 3 / B"), in the list, in the filter, on the parent card and in import/export. |
 | Designer | Visual template editor for each side (student front/back, parent front/back): drag, resize and style text, photo, logo, QR code, boxes, images and the children list. Upload a full-card background image. Text uses `{placeholders}` such as `{fullName}`. Undo, grid, and live preview with real records. |
 | Photo background removal | One click removes the photo background in the browser (MediaPipe, no upload to a third party) and replaces it with white, blue, grey, a custom colour, or transparent. Can run automatically on every upload (Settings). |
 | Print queue | Batch-print many cards: front only, back only, or front + back (duplex). Set the number of copies. |
@@ -127,6 +128,21 @@ then click **Import**.
 - Photos are not part of the file. Add them from each person's **Edit** dialog.
 
 Example files: `samples/students.csv`, `samples/parents.csv`.
+
+## Departments
+
+1. **Settings → Departments → + Add department**: name (e.g. *Khmer Program*), short label printed on the card (*KH*),
+   optional second-language name, and an optional card colour. If set, the colour is used for the student cards of
+   that department's students. Save settings.
+2. In a student's dialog, set **Department 1** (department, grade, class). For students who also study in another
+   department, fill in **Department 2**.
+3. Cards show one line per department, e.g. `KH  Grade 5 / A` and `EN  Level 3 / B`.
+4. The Students tab can be filtered by department. A student studying in two departments appears under both.
+5. Import/export columns: `Department, Grade, Class, Department 2, Grade 2, Class 2`. A department can be written as its
+   name or short label. Unknown names are imported as written, with a warning.
+
+Designer placeholders: `{study1}` / `{study2}` ("KH: Grade 5 / A"), `{studies}` (both on one line), `{department}`,
+`{grade}`, `{className}`, `{gradeClass}`, `{department2}`, `{grade2}`, `{className2}`, `{gradeClass2}`, `{departmentLocal}`.
 
 ## Designing cards (Designer tab, admins)
 

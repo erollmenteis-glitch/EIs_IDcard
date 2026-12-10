@@ -13,13 +13,17 @@ export const SPEC = {
       { key: "fullNameLocal", header: "Name (Second Language)", aliases: ["namelocal", "localname", "khmername", "namekh"] },
       { key: "gender", header: "Gender", aliases: ["sex"] },
       { key: "dob", header: "Date of Birth", date: true, aliases: ["birthdate", "birthday", "dateofbirth"] },
-      { key: "grade", header: "Grade", aliases: ["level", "year"] },
-      { key: "className", header: "Class", aliases: ["section", "classname", "room"] },
+      { key: "department", header: "Department", dept: true, aliases: ["dept", "department1", "dept1", "program", "programme", "program1"] },
+      { key: "grade", header: "Grade", aliases: ["level", "year", "grade1", "level1"] },
+      { key: "className", header: "Class", aliases: ["section", "classname", "room", "class1", "section1"] },
+      { key: "department2", header: "Department 2", dept: true, aliases: ["dept2", "seconddepartment", "program2", "programme2"] },
+      { key: "grade2", header: "Grade 2", aliases: ["level2"] },
+      { key: "className2", header: "Class 2", aliases: ["section2", "room2"] },
       { key: "bloodType", header: "Blood Type", aliases: ["blood", "bloodgroup"] },
       { key: "emergencyPhone", header: "Emergency Phone", aliases: ["emergency", "emergencycontact", "phone"] },
       { key: "validUntil", header: "Valid Until", date: true, aliases: ["expiry", "expires", "expirydate"] },
     ],
-    example: ["S-0001", "Alex Kim", "", "Male", "2015-03-14", "Grade 5", "A", "O+", "012 345 678", "2027-07-31"],
+    example: ["S-0001", "Alex Kim", "", "Male", "2015-03-14", "Khmer Program", "Grade 5", "A", "English Program", "Level 3", "B", "O+", "012 345 678", "2027-07-31"],
   },
   parent: {
     label: "Parents", idField: "parentId", collection: "parents",
@@ -154,6 +158,12 @@ export function prepareImport(type, table, ctx) {
         v = d;
       }
       if (f.key === "gender") v = normGender(v);
+      if (f.dept) {
+        const d = (ctx.departments || []).find((x) =>
+          [x.name, x.short, x.nameLocal].some((n) => String(n ?? "").trim().toLowerCase() === v.toLowerCase()));
+        if (d) v = d.name;
+        else if ((ctx.departments || []).length) issues.push({ row, level: "warn", msg: `${f.header} "${v}" is not in Settings → Departments (saved as written)` });
+      }
       if (f.list) {
         v = v.split(/[;,|\n]/).map((x) => x.trim()).filter(Boolean).map(safeId);
         const unknown = v.filter((x) => !ctx.studentIds.has(x));
@@ -220,7 +230,8 @@ export function downloadTemplate(type, format) {
   const help = [["Column", "Required", "Notes"], ...spec.fields.map((f) => [
     f.header, f.required ? "Yes" : "",
     f.date ? "Date: YYYY-MM-DD (also accepts DD/MM/YYYY or an Excel date)"
-      : f.list ? "Student IDs separated by ;" : f.key === "gender" ? "Male / Female (M / F)" : "",
+      : f.list ? "Student IDs separated by ;" : f.key === "gender" ? "Male / Female (M / F)"
+      : f.dept ? "Department name or short label from Settings, e.g. Khmer Program / KH" : "",
   ])];
   download(writeXlsx([
     { name: spec.label, rows, widths: rows[0].map((h) => Math.max(14, h.length + 4)) },

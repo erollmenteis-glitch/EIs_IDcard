@@ -1,3 +1,3 @@
-studentId,fullName,fullNameLocal,gender,dob,grade,className,bloodType,emergencyPhone,validUntil
-S-0001,Alex Kim,,Male,2015-03-14,Grade 5,A,O+,012 345 678,2027-07-31
-S-0002,Maria Lopez,,Female,2016-09-02,Grade 4,B,A+,098 765 432,2027-07-31
+studentId,fullName,fullNameLocal,gender,dob,department,grade,className,department2,grade2,className2,bloodType,emergencyPhone,validUntil
+S-0001,Alex Kim,,Male,2015-03-14,Khmer Program,Grade 5,A,English Program,Level 3,B,O+,012 345 678,2027-07-31
+S-0002,Maria Lopez,,Female,2016-09-02,Khmer Program,Grade 4,B,,,,A+,098 765 432,2027-07-31
