@@ -10,6 +10,7 @@ import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
 import { initDesigner, fileToDataUrl } from "./designer.js";
 import { studies, studentColor, findDept } from "./departments.js";
 import { SHAPES, shapeOf, adjStyle, cleanAdj, elementRadius } from "./photoshape.js";
+import { openCrop } from "./crop.js";
 
 // Background removal loads a 16 MB model, so only fetch it when first used.
 let bgModule = null;
@@ -508,7 +509,8 @@ async function encodePhoto(blob) {
     i.src = URL.createObjectURL(blob);
   });
   const png = blob.type === "image/png"; // transparent background
-  let w = 480, h = 600, q = 0.85, data;
+  const ratio = img.height / img.width; // keep the photo's own shape (e.g. square for a circle crop)
+  let w = 480, h = Math.round(480 * ratio), q = 0.85, data;
   // Stay well under Firestore's 1 MB document limit.
   for (let i = 0; i < 6; i++) {
     // WebP keeps transparency at a fraction of PNG's size (browsers without WebP encoding fall back to PNG).
@@ -516,7 +518,7 @@ async function encodePhoto(blob) {
     if (data.length < 700000) break;
     w = Math.round(w * 0.85); h = Math.round(h * 0.85); q -= 0.08;
   }
-  const thumb = drawToDataUrl(img, 72, 90, "image/jpeg", 0.7);
+  const thumb = drawToDataUrl(img, 72, Math.round(72 * ratio), "image/jpeg", 0.7);
   return { data, thumb };
 }
 
@@ -549,6 +551,7 @@ function setPhoto(p, blob) {
 function resetPhoto(p) {
   state.pendingPhoto = null;
   state.photoOriginal = null;
+  state.cropSource = null; // the full photo the crop tool works from
   photoStatus(p, "");
   document.querySelector(`[data-undo-photo="${p}"]`).classList.add("hidden");
 }
@@ -588,7 +591,9 @@ for (const p of ["student", "parent"]) {
   $(`#${p}-photo`).addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    state.photoOriginal = await resizeImage(file);
+    const { aspect } = photoFrameFor(p);
+    state.cropSource = { blob: file, box: null, shape: null };
+    state.photoOriginal = await resizeImage(file, 600, Math.round(600 / aspect));
     setPhoto(p, state.photoOriginal);
     setAdj(p, null); // a new photo starts centred
     photoStatus(p, "");
@@ -597,6 +602,7 @@ for (const p of ["student", "parent"]) {
     else bgRemover().then((m) => m.preload()).catch(() => {});
   });
   document.querySelector(`[data-rmbg="${p}"]`).addEventListener("click", () => runRemoveBg(p));
+  document.querySelector(`[data-crop-photo="${p}"]`).addEventListener("click", () => runCrop(p));
   document.querySelector(`[data-bgchoice="${p}"]`).addEventListener("change", (e) => {
     document.querySelector(`[data-bgcustom="${p}"]`).classList.toggle("hidden", e.target.value !== "custom");
   });
@@ -1011,6 +1017,38 @@ $("#btn-dept-add").addEventListener("click", () => {
   renderDeptRows();
   $("#dept-rows tr:last-child [data-f=name]")?.focus();
 });
+
+/* ---------- crop tool ---------- */
+// Shape to start the crop box with: the card's photo shape (custom design or Settings).
+function photoShapeFor(type) {
+  const s = state.settings;
+  const tpl = state.templates[tplKey(type, "front", s.orientation)];
+  const el = tpl?.enabled && (tpl.elements || []).find((e) => e.type === "photo");
+  if (el) return SHAPES[el.shape] ? el.shape : (Math.abs(el.w - el.h) < 0.5 ? "square" : "portrait");
+  return shapeOf(s[`${type}PhotoShape`]);
+}
+async function runCrop(p) {
+  let src = state.cropSource;
+  if (!src) {
+    if (state.editing?.photoV) await ensurePhotos(p, [state.editing]);
+    const url = state.editing?.photoUrl;
+    if (!url) return toast("Choose a photo first.", true);
+    try {
+      const res = await fetch(url);
+      src = { blob: await res.blob(), box: null, shape: null };
+    } catch {
+      return toast("Can't read the saved photo. Choose the photo file again.", true);
+    }
+  }
+  const res = await openCrop(src.blob, { shape: src.shape || photoShapeFor(p), box: src.box });
+  if (!res) return;
+  state.cropSource = { blob: src.blob, box: res.box, shape: res.shape };
+  state.photoOriginal = res.blob;
+  setPhoto(p, res.blob);
+  setAdj(p, null);
+  document.querySelector(`[data-undo-photo="${p}"]`).classList.add("hidden");
+  photoStatus(p, "Cropped. Click Save to keep it.");
+}
 
 /* ---------- photo zoom / position in the Edit dialogs ---------- */
 // The frame matches the photo shape on this card type's front (custom design or built-in).

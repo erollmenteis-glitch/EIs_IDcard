@@ -195,4 +195,5 @@ Cards use a bundled copy of Noto Sans Khmer (`public/vendor/fonts`, SIL Open Fon
 
 - **Settings → Card design → Student / Parent photo shape**: Portrait (4:5), Square, Rounded square, Circle or Oval for the built-in cards. Children's photos on the parent card follow the student shape.
 - **Designer**: select the photo element and choose a **Shape**. Square shapes resize the frame to a square, Portrait and Oval to 4:5.
+- **Crop** (Edit dialog → ⛶ Crop): shows the whole photo with a crop box in the card's photo shape. Drag the box to move it, drag a corner or scroll to resize, then **Apply crop**. A new photo is cropped to the card's shape automatically; the crop tool keeps the full photo, so you can re-crop until you save.
 - **Edit dialog**: the photo frame matches the card's shape. Drag the photo to move it, and use the slider or mouse wheel to zoom; **Reset** centres it again. The adjustment is saved per person and used on every card. Choosing a new photo starts centred.
