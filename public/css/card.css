@@ -187,3 +187,6 @@
 .card-landscape .pp .card-photo.shape-square, .card-landscape .pp .card-photo.shape-rounded, .card-landscape .pp .card-photo.shape-circle { width: 15mm; height: 15mm; }
 .card-landscape .pair-body .card-row span { min-width: 8mm; }
 .card-landscape .pair-body .card-row { font-size: 5.8pt; line-height: 1.3; }
+/* several lines in one row (plate numbers) */
+.card-row.card-lines { align-items: flex-start; }
+.card-row.card-lines b { line-height: 1.25; }

@@ -259,3 +259,13 @@ Admins have a **Users** tab:
 - When you switch year, the app offers to clear any student's or parent's own valid-until date that is earlier than the new year's date, so their cards show the new date.
 - **Print status per year:** the Printed column shows "✓ 2026-2027" for cards printed in the current year and "not this year" for cards printed only in earlier years. The **Not printed this year** filter on the Students and Parents tabs lists who still needs a new card.
 - **History** shows the year of each print and can be filtered by year.
+
+## Parent vehicles and plate numbers
+
+A parent can have several vehicles, each with a **type** (Car, Motorbike, …), a **province** and a **plate number**, e.g. ភ្នំពេញ 2CE-8833.
+
+- **Edit dialog:** *Vehicles / plate numbers* → **+ Add vehicle**. Pasting a list into a plate box (one plate per line, e.g. copied from a message) fills one row per plate; a heading such as "ស្លាកលេខឡាន:" and leading dashes are ignored, and plates are tidied (`2D- 8880` → `2D-8880`).
+- **Cards:** every plate is listed under *Plate*. On a card shared by two parents, both parents' plates are listed.
+- **Import / export:** the *Plate Number* column holds all plates, one per line or separated by `;` (`ភ្នំពេញ 2CE-8833; ប.មានជ័យ 2A-9366`). *Transportation* holds one type for all, or one per plate (`Car; Motorbike`).
+- **Search:** typing a plate finds the parent, with or without spaces and dashes (`2a9366`).
+- **Designer:** `{plates}` lists the plates one per line; `{vehicles}` / `{transportPlate}` put them on one line.

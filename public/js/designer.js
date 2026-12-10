@@ -18,8 +18,8 @@ const SAMPLE = {
 SAMPLE.family = SAMPLE.student;
 SAMPLE.parent2 = SAMPLE.parent;
 const SAMPLE_PARENTS = [
-  { fullName: "Sample Mother", relationship: "Mother", phone: "012 345 678", transport: "Car", plateNumber: "2A-1234" },
-  { fullName: "Sample Father", relationship: "Father", phone: "098 765 432", transport: "Motorbike", plateNumber: "1B-5678" },
+  { fullName: "Sample Mother", relationship: "Mother", phone: "012 345 678", vehicles: [{ type: "Car", province: "ភ្នំពេញ", plate: "2CE-8833" }, { type: "Car", province: "ប.មានជ័យ", plate: "2A-9366" }] },
+  { fullName: "Sample Father", relationship: "Father", phone: "098 765 432", vehicles: [{ type: "Motorbike", province: "ភ្នំពេញ", plate: "1B-5678" }] },
 ];
 const SAMPLE_CHILD = { studentId: "S-0001", fullName: "Sample Student", grade: "Grade 5", className: "A" };
 

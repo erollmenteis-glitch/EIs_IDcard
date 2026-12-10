@@ -396,9 +396,16 @@
       </label>
       <label>Phone 1 <input name="phone" /></label>
       <label>Phone 2 <input name="phone2" /></label>
-      <label>Transportation <input name="transport" list="transport-options" placeholder="Car, Motorbike…" /></label>
-      <datalist id="transport-options"><option>Car</option><option>Motorbike</option><option>Tuk-tuk</option><option>Bicycle</option><option>Walking</option><option>School bus</option><option>Van</option></datalist>
-      <label>Plate number <input name="plateNumber" placeholder="2A-1234" /></label>
+      <fieldset class="wide vehicles-edit">
+        <legend>Vehicles / plate numbers (ស្លាកលេខឡាន)</legend>
+        <div id="vehicle-rows"></div>
+        <div class="row wrap">
+          <button type="button" class="btn small" id="btn-vehicle-add">+ Add vehicle</button>
+          <span class="muted small">Tip: paste a list such as "ភ្នំពេញ 2CE-8833" (one per line) into a plate box to fill several at once.</span>
+        </div>
+        <datalist id="transport-options"></datalist>
+        <datalist id="province-options"></datalist>
+      </fieldset>
       <label id="partner-row">Share card with <select name="cardPartner"></select>
         <span class="muted small">Two parents on one card. "Automatic" pairs father with mother, then other parents of the same child.</span></label>
       <label>Valid until <input type="date" name="validUntil" /></label>

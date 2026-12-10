@@ -1,3 +1,5 @@
+import { parsePlates, legacyFields, vehiclesOf } from "./vehicles.js";
+const plateTexts = (r) => vehiclesOf(r).map((v) => [v.province, v.plate].filter(Boolean).join(" "));
 // Import and export of student / parent information (Excel .xlsx and CSV).
 import { parseCsv } from "./csv.js";
 import { readXlsx, writeXlsx } from "./xlsx.js";
@@ -44,11 +46,11 @@ export const SPEC = {
       { key: "phone", header: "Phone 1", phone: true, aliases: ["phone", "phone1", "mobile", "phonenumber", "tel"] },
       { key: "phone2", header: "Phone 2", phone: true, aliases: ["phone2", "secondphone", "otherphone"] },
       { key: "transport", header: "Transportation", aliases: ["transport", "transporttype", "transportationtype", "vehicle", "vehicletype"] },
-      { key: "plateNumber", header: "Plate Number", aliases: ["plate", "plateno", "platenumber", "licenseplate", "carplate", "vehicleplate", "numberplate"] },
+      { key: "plateNumber", header: "Plate Number", aliases: ["plate", "plateno", "platenumber", "plates", "platenumbers", "licenseplate", "carplate", "vehicleplate", "numberplate", "ស្លាកលេខឡាន", "ស្លាកលេខ"] },
       { key: "studentIds", header: "Student Ids", list: true, aliases: ["studentids", "children", "childrenids", "students", "studentid"] },
       { key: "validUntil", header: "Valid Until", date: true, aliases: ["expiry", "expires", "expirydate"] },
     ],
-    example: ["PR_000001", "សុខ វណ្ណា", "SOK VANNA", "Father", "https://example.com/photos/PR000001.jpg", "012 345 678", "", "Car", "2A-1234", "PP_EIS000001; PP_EIS000002", "2027-07-31"],
+    example: ["PR_000001", "សុខ វណ្ណា", "SOK VANNA", "Father", "https://example.com/photos/PR000001.jpg", "012 345 678", "", "Car", "ភ្នំពេញ 2CE-8833; ប.មានជ័យ 2A-9366", "PP_EIS000001; PP_EIS000002", "2027-07-31"],
   },
 };
 // Read-only columns added to exports (ignored on import).
@@ -208,6 +210,12 @@ export function prepareImport(type, table, ctx) {
       issues.push({ row, level: "error", msg: `Skipped: ${!data[spec.idField] ? spec.fields[0].header : "Full Name"} is empty` });
       return;
     }
+    // Plate Number may hold several plates ("ភ្នំពេញ 2CE-8833; ប.មានជ័យ 2A-9366" or one per line).
+    if (type === "parent" && (data.plateNumber || data.transport)) {
+      data.vehicles = parsePlates(data.plateNumber || "", data.transport || "");
+      if (!data.vehicles.length && data.transport) data.vehicles = [{ type: data.transport.split(/[;,]/)[0].trim(), province: "", plate: "" }];
+      Object.assign(data, legacyFields(data.vehicles));
+    }
     const id = safeId(data[spec.idField]);
     byId.set(id, { row, id, data, photo, isNew: !ctx.existing.has(id) });
   });
@@ -221,7 +229,10 @@ function rowsFor(type, recs, ctx) {
   const spec = SPEC[type];
   const header = [...spec.fields.map((f) => f.header), ...EXTRA[type].map(([h]) => h)];
   const body = recs.map((r) => [
-    ...spec.fields.map((f) => (f.list ? (r[f.key] || []).join("; ") : r[f.key] ?? "")),
+    ...spec.fields.map((f) => (f.list ? (r[f.key] || []).join("; ")
+      : type === "parent" && f.key === "plateNumber" ? plateTexts(r).join("; ")
+      : type === "parent" && f.key === "transport" ? vehiclesOf(r).map((v) => v.type).join("; ")
+      : r[f.key] ?? "")),
     ...EXTRA[type].map(([, fn]) => fn(r, ctx)),
   ].map((v) => String(v ?? "")));
   return [header, ...body];
@@ -268,7 +279,8 @@ export function downloadTemplate(type, format) {
       : f.dept ? "Program (department) name or short label from Settings"
       : f.photoLink ? "Web link (https://…) to the photo. Downloaded during import. Google Drive files must be shared as 'Anyone with the link'."
       : f.key === "enrollmentStatus" ? "Rows with status Withdrawn are skipped"
-      : f.key === "transport" ? "Car, Motorbike, Tuk-tuk, Bicycle, Walking, School bus, … (any text)"
+      : f.key === "transport" ? "Car, Motorbike, Tuk-tuk, Bicycle, Walking, School bus, … (any text). For several vehicles: Car; Motorbike"
+      : f.key === "plateNumber" ? "Province and plate, e.g. ភ្នំពេញ 2CE-8833. Several plates: one per line or separated by ; (ភ្នំពេញ 2CE-8833; ប.មានជ័យ 2A-9366)"
       : f.phone ? "A leading 0 removed by Excel is added back" : "",
   ])];
   download(writeXlsx([

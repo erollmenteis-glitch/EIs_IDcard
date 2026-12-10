@@ -1,3 +1,4 @@
+import { plateLines } from "./vehicles.js";
 // Custom card templates made in the Designer.
 //
 // A template is stored in Firestore at templates/{type}_{side}_{orientation}:
@@ -22,11 +23,11 @@ export const PLACEHOLDERS = {
     "department", "departmentLocal", "grade", "className", "gradeClass",
     "department2", "department2Local", "grade2", "className2", "gradeClass2",
     "gender", "dob", "bloodType", "emergencyPhone", "phone2", "validUntil"],
-  parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "phone2", "transport", "plateNumber", "transportPlate", "validUntil", "childrenNames",
+  parent: ["fullName", "fullNameLocal", "parentId", "relationship", "phone", "phone2", "plates", "transport", "plateNumber", "transportPlate", "validUntil", "childrenNames",
     "fatherName", "fatherNameLocal", "fatherPhone", "fatherId", "motherName", "motherNameLocal", "motherPhone", "motherId",
     "parent1Name", "parent1NameLocal", "parent1Phone", "parent1Id", "parent1Relation",
     "parent2Name", "parent2NameLocal", "parent2Phone", "parent2Id", "parent2Relation",
-    "parent1Transport", "parent2Transport", "vehicles"],
+    "parent1Transport", "parent2Transport", "vehicles", "plates"],
   get family() { return [...this.student, "parentNames"]; },
   get parent2() { return this.parent; },
   common: ["schoolName", "schoolNameLocal", "address", "schoolPhone", "website", "contact", "academicYear", "signatory", "backText"],
@@ -76,7 +77,8 @@ export function buildVars(type, rec, s, children = []) {
   } else {
     Object.assign(v, {
       parentId: rec.parentId, relationship: rec.relationship, phone: rec.phone,
-      transport: rec.transport, plateNumber: rec.plateNumber, transportPlate: [rec.transport, rec.plateNumber].filter(Boolean).join(" • "),
+      transport: rec.transport, plateNumber: plateLines(rec).join(" • "), transportPlate: plateLines(rec).join(" • "),
+      plates: plateLines(rec).join("\n"),
       childrenNames: children.map((c) => c.fullName).join(", "),
       backText: s.parentBackText || "Please present this card when picking up your child. Report lost cards to the school office immediately.",
       id: rec.parentId,
@@ -239,7 +241,7 @@ function twoParentFront(orientation, s) {
   const role = { fontSize: 5, bold: true, color: c, align: "center", upper: true, letterSpacing: 0.3, fit: true };
   const name = { fontSize: 6.3, bold: true, upper: true, align: "center", fit: true };
   const local = { fontSize: 6, align: "center", fit: true };
-  const rows = ["ID: {parent1Id}", "{parent1Relation}: {parent1Phone}", "{parent2Relation}: {parent2Phone}", "Vehicle: {vehicles}", "Valid: {validUntil}"];
+  const rows = ["ID: {parent1Id}", "{parent1Relation}: {parent1Phone}", "{parent2Relation}: {parent2Phone}", "Plate: {vehicles}", "Valid: {validUntil}"];
   const person = (n, x, y, w, ph) => [
     El("photo", x + (w - ph.w) / 2, y, ph.w, ph.h, { ...photoSt, source: `parent${n}` }),
     T(x, y + ph.h + 0.6, w, 2.8, `{parent${n}Relation}`, role),
@@ -285,7 +287,7 @@ export function defaultTemplate(type, side, orientation, s) {
   const white = { color: "#ffffff" };
   const label = { parent: "PARENT / GUARDIAN", family: "FAMILY PICKUP CARD" }[type] || "STUDENT ID CARD";
   const rows = type === "parent"
-    ? ["ID: {parentId}", "Relation: {relationship}", "Phone: {phone}", "Transport: {transportPlate}", "Valid: {validUntil}"]
+    ? ["ID: {parentId}", "Relation: {relationship}", "Phone: {phone}", "Plate: {transportPlate}", "Valid: {validUntil}"]
     : ["ID: {studentId}", "{study1}", "{study2}", "Valid: {validUntil}"];
   const listEl = type === "family" ? "parents" : "children";
   const listTitle = type === "family" ? "AUTHORIZED TO PICK UP {fullName}" : "AUTHORIZED TO PICK UP";
@@ -304,7 +306,7 @@ export function defaultTemplate(type, side, orientation, s) {
         El("photo", 3, 16.5, 21, 26, photoSt),
         T(27, 16.5, 42, 5, "{fullName}", { fontSize: 9, bold: true, upper: true, fit: true }),
         T(27, 21.5, 42, 4, "{fullNameLocal}", { fontSize: 8 }),
-        ...rows.map((r, i) => T(27, 26 + i * 3.5, 42, 3.5, r)),
+        ...rows.map((r, i) => T(27, 26 + i * 3.5, 42, 3.5, r, r.startsWith("Plate") ? { fit: true } : undefined)),
         El("qr", 70, 33.5, 13, 13, { value: "{id}" }),
         R(0, 50, W, 4, c),
         T(0, 50, W, 4, "{academicYear}", { ...white, fontSize: 6, bold: true, align: "center" }),
@@ -349,7 +351,7 @@ export function defaultTemplate(type, side, orientation, s) {
         El("photo", 14.5, 19, 25, 31, photoSt),
         T(3, 51.5, 48, 5, "{fullName}", { fontSize: 9, bold: true, upper: true, align: "center", fit: true }),
         T(3, 56.5, 48, 4, "{fullNameLocal}", { fontSize: 8, align: "center" }),
-        ...rows.map((r, i) => T(3, 61 + i * 3.5, 35, 3.5, r)),
+        ...rows.map((r, i) => T(3, 61 + i * 3.5, 35, 3.5, r, r.startsWith("Plate") ? { fit: true } : undefined)),
         El("qr", 39, 61.5, 12.5, 12.5, { value: "{id}" }),
         R(0, H - 4, W, 4, c),
         T(0, H - 4, W, 4, "{academicYear}", { ...white, fontSize: 6, bold: true, align: "center" }),

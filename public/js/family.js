@@ -1,3 +1,4 @@
+import { plateLines } from "./vehicles.js";
 // Two parents per parent card.
 //
 // Settings → "Parents per card" = 2 (value "pair", the default) puts two parents
@@ -77,10 +78,12 @@ export function pairContext(p, pair) {
   }
   vars.parent1Relation = one?.relationship;
   vars.parent2Relation = two?.relationship;
-  const tr = (r) => (r ? [r.transport, r.plateNumber].filter(Boolean).join(" • ") : "");
+  const tr = (r) => plateLines(r).join(" • ");
   vars.parent1Transport = tr(one);
   vars.parent2Transport = tr(two);
-  vars.vehicles = [...new Set([tr(one), tr(two)].filter(Boolean))].join(" / ");
+  const all = [...new Set([one, two].flatMap((r) => plateLines(r)))];
+  vars.vehicles = all.join(" • ");
+  vars.plates = all.join("\n");
   const src = (r) => (r ? { url: r.photoUrl, adj: r.photoAdj } : null);
   return { vars, photoSources: { father: src(f), mother: src(m), parent1: src(one), parent2: src(two) } };
 }

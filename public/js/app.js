@@ -11,6 +11,7 @@ import { SPEC, readTable, prepareImport, exportRecords, downloadTemplate } from 
 import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
 import { initDesigner, fileToDataUrl } from "./designer.js";
 import { studies, studentColor, findDept } from "./departments.js";
+import { PROVINCES, TYPES, parsePlates, cleanVehicles, vehiclesOf, plateLines, legacyFields } from "./vehicles.js";
 import { yearsOf, nextYear, withCurrentYear, yearForDate, printedThisYear } from "./years.js";
 import { applyCachedTheme, themeFromSettings, paletteFromImage } from "./theme.js";
 applyCachedTheme();
@@ -359,7 +360,8 @@ function filteredParents() {
     if (pf && printedThisYear(p, state.settings) !== (pf === "yes")) return false;
     if (!q) return true;
     const kids = (p.studentIds || []).map((id) => studentById(id)?.fullName || "").join(" ");
-    return [p.parentId, p.fullName, p.fullNameLocal, p.phone, p.relationship, p.transport, p.plateNumber, kids].join(" ").toLowerCase().includes(q);
+    return [p.parentId, p.fullName, p.fullNameLocal, p.phone, p.relationship, p.transport, plateLines(p).join(" "), kids].join(" ").toLowerCase()
+      .replace(/[\s-]/g, "").includes(q.replace(/[\s-]/g, ""));
   });
 }
 
@@ -380,7 +382,7 @@ function renderParents() {
       <td>${esc(p.parentId)}</td>
       <td><b>${esc(p.fullName)}</b>${p.fullNameLocal ? `<br><span class="muted">${esc(p.fullNameLocal)}</span>` : ""}${partnerNote(p)}</td>
       <td>${esc(p.relationship)}</td>
-      <td>${esc(p.phone)}${transportText(p) ? `<br><span class="muted small">🚗 ${esc(transportText(p))}</span>` : ""}</td>
+      <td>${esc(p.phone)}${plateLines(p).map((x) => `<br><span class="muted small">🚗 ${esc(x)}</span>`).join("")}</td>
       <td>${(p.studentIds || []).map((id) => esc(studentById(id)?.fullName || id)).join("<br>")}</td>
       <td>${printTag(p)}</td>
       <td class="actions">
@@ -441,8 +443,52 @@ function openParent(p) {
   $("#parent-child-search").value = "";
   $("#parent-child-results").innerHTML = "";
   renderChildChips();
+  state.vehicles = vehiclesOf(p).map((v) => ({ ...v }));
+  renderVehicleRows();
   $("#dlg-parent").showModal();
 }
+
+/* ---------- vehicles editor (parent dialog) ---------- */
+$("#transport-options").innerHTML = TYPES.map((t) => `<option>${esc(t)}</option>`).join("");
+$("#province-options").innerHTML = PROVINCES.map((t) => `<option>${esc(t)}</option>`).join("");
+function renderVehicleRows() {
+  $("#vehicle-rows").innerHTML = state.vehicles.map((v, i) => `
+    <div class="vehicle-row" data-i="${i}">
+      <label><span>Type</span><input data-v="type" list="transport-options" value="${esc(v.type)}" placeholder="Car" /></label>
+      <label><span>Province</span><input data-v="province" list="province-options" value="${esc(v.province)}" placeholder="ភ្នំពេញ" /></label>
+      <label><span>Plate number</span><input data-v="plate" value="${esc(v.plate)}" placeholder="2CE-8833" /></label>
+      <button type="button" class="btn small danger" data-vdel="${i}" title="Remove">✕</button>
+    </div>`).join("") || `<p class="muted small">No vehicle.</p>`;
+}
+$("#vehicle-rows").addEventListener("input", (e) => {
+  const r = e.target.closest("[data-i]");
+  if (r && e.target.dataset.v) state.vehicles[+r.dataset.i][e.target.dataset.v] = e.target.value;
+});
+$("#vehicle-rows").addEventListener("click", (e) => {
+  if (e.target.dataset.vdel === undefined) return;
+  state.vehicles.splice(+e.target.dataset.vdel, 1);
+  renderVehicleRows();
+});
+// Pasting several plates (one per line) fills one row each.
+$("#vehicle-rows").addEventListener("paste", (e) => {
+  const text = e.clipboardData?.getData("text") || "";
+  const r = e.target.closest("[data-i]");
+  if (!r || !/[\n;]/.test(text.trim())) return;
+  const i = +r.dataset.i;
+  const found = parsePlates(text, state.vehicles[i]?.type || "Car");
+  if (!found.length) return;
+  e.preventDefault();
+  const cur = state.vehicles[i];
+  const empty = !cur.plate && !cur.province;
+  state.vehicles.splice(empty ? i : i + 1, empty ? 1 : 0, ...found);
+  renderVehicleRows();
+  toast(`Added ${found.length} plate number(s).`);
+});
+$("#btn-vehicle-add").addEventListener("click", () => {
+  state.vehicles.push({ type: state.vehicles.at(-1)?.type || "Car", province: state.vehicles.at(-1)?.province || "", plate: "" });
+  renderVehicleRows();
+  $("#vehicle-rows .vehicle-row:last-child [data-v=plate]").focus();
+});
 
 // "Share card with": parents of the same children (Settings → 2 parents per card).
 function fillPartnerOptions(selected = $("#parent-form").cardPartner.value) {
@@ -515,6 +561,8 @@ $("#dlg-parent").addEventListener("close", async () => {
   const data = Object.fromEntries(new FormData(f).entries());
   data.parentId = data.parentId.trim();
   data.studentIds = state.parentChildren;
+  data.vehicles = cleanVehicles(state.vehicles);
+  Object.assign(data, legacyFields(data.vehicles));
   const id = state.editing?._id || safeId(data.parentId);
   if (!state.editing && state.parents.some((p) => p._id === id)) {
     toast(`Parent ID ${data.parentId} already exists.`, true);
