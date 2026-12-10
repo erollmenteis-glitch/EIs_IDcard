@@ -1116,12 +1116,12 @@ function renderYearRows() {
   const today = yearForDate(yearDraft);
   $("#year-rows").innerHTML = yearDraft.map((y, i) => `
     <tr data-i="${i}">
-      <td class="center"><input type="radio" name="__curYear" value="${i}" ${y.name === yearCurrent ? "checked" : ""} ${dis} /></td>
-      <td><input data-f="name" value="${esc(y.name)}" placeholder="2026-2027" style="width:7rem" ${dis} /></td>
-      <td><input type="date" data-f="start" value="${esc(y.start || "")}" ${dis} /></td>
-      <td><input type="date" data-f="end" value="${esc(y.end || "")}" ${dis} /></td>
-      <td><input type="date" data-f="validUntil" value="${esc(y.validUntil || "")}" ${dis} /></td>
-      <td>${admin && yearDraft.length > 1 && y.name !== yearCurrent ? `<button type="button" class="btn small danger" data-del="${i}">✕</button>` : ""}</td>
+      <td class="center" data-label="Current"><input type="radio" name="__curYear" value="${i}" ${y.name === yearCurrent ? "checked" : ""} ${dis} /></td>
+      <td data-label="Year"><input data-f="name" value="${esc(y.name)}" placeholder="2026-2027" ${dis} /></td>
+      <td data-label="Starts"><input type="date" data-f="start" value="${esc(y.start || "")}" ${dis} /></td>
+      <td data-label="Ends"><input type="date" data-f="end" value="${esc(y.end || "")}" ${dis} /></td>
+      <td data-label="Cards valid until"><input type="date" data-f="validUntil" value="${esc(y.validUntil || "")}" ${dis} /></td>
+      <td class="del">${admin && yearDraft.length > 1 && y.name !== yearCurrent ? `<button type="button" class="btn small danger" data-del="${i}">✕</button>` : ""}</td>
     </tr>`).join("");
   const cur = yearDraft.find((y) => y.name === yearCurrent);
   $("#year-note").textContent = today && cur && today !== cur
@@ -1186,12 +1186,12 @@ function renderDeptRows() {
   const admin = state.role === "admin";
   $("#dept-rows").innerHTML = deptDraft.map((d, i) => `
     <tr data-i="${i}">
-      <td><input data-f="name" value="${esc(d.name)}" placeholder="Khmer Program" ${admin ? "" : "disabled"} /></td>
-      <td><input data-f="short" value="${esc(d.short)}" placeholder="KH" style="width:5rem" ${admin ? "" : "disabled"} /></td>
-      <td><input data-f="nameLocal" value="${esc(d.nameLocal)}" ${admin ? "" : "disabled"} /></td>
-      <td class="row"><input type="color" data-f="color" value="${esc(d.color || "#1d4ed8")}" ${d.color ? "" : "disabled"} ${admin ? "" : "disabled"} />
+      <td data-label="Name"><input data-f="name" value="${esc(d.name)}" placeholder="Khmer Program" ${admin ? "" : "disabled"} /></td>
+      <td data-label="Short label"><input data-f="short" value="${esc(d.short)}" placeholder="KH" ${admin ? "" : "disabled"} /></td>
+      <td data-label="Name (2nd language)"><input data-f="nameLocal" value="${esc(d.nameLocal)}" ${admin ? "" : "disabled"} /></td>
+      <td class="row" data-label="Card colour"><input type="color" data-f="color" value="${esc(d.color || "#1d4ed8")}" ${d.color ? "" : "disabled"} ${admin ? "" : "disabled"} />
         <label class="check"><input type="checkbox" data-usecolor ${d.color ? "checked" : ""} ${admin ? "" : "disabled"} /> use</label></td>
-      <td>${admin ? `<button type="button" class="btn small danger" data-del="${i}">✕</button>` : ""}</td>
+      <td class="del">${admin ? `<button type="button" class="btn small danger" data-del="${i}" title="Remove">✕</button>` : ""}</td>
     </tr>`).join("") || `<tr><td colspan="5" class="muted small">No departments yet.</td></tr>`;
 }
 $("#dept-rows").addEventListener("input", (e) => {

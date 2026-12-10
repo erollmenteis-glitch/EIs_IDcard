@@ -209,5 +209,52 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary-sof
 .theme-custom { display: flex; gap: .8rem; }
 .theme-settings { align-self: start; }
 .tag.old { background: #fef3c7; color: #92400e; }
-.year-settings .dept-table input[type=date] { width: 9.5rem; }
-.year-settings { align-self: start; }
+
+/* ---------- responsive Settings ---------- */
+.settings { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.settings fieldset { min-width: 0; }            /* fieldsets otherwise refuse to shrink */
+.settings .year-settings, .settings .dept-settings, .settings .card-design { grid-column: 1 / -1; }
+.settings .card-design { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: .6rem 1rem; align-items: end; }
+.settings .card-design label:has(textarea) { grid-column: span 2; }
+.settings input, .settings select, .settings textarea { max-width: 100%; min-width: 0; }
+.dept-table input[type=date] { width: 100%; }
+.dept-table td.del { width: 1%; }
+.year-table td:first-child, .year-table th:first-child { width: 1%; text-align: center; }
+.settings-save { position: sticky; bottom: 0; z-index: 4; background: var(--bg); padding: .6rem 0; margin: 0; border-top: 1px solid var(--border); }
+.settings h3 { margin: .4rem 0 0; }
+#settings-preview { justify-content: flex-start; }
+
+@media (max-width: 760px) {
+  main { padding: .8rem; }
+  .settings fieldset { padding: .8rem; }
+  .settings .card-design label:has(textarea) { grid-column: 1 / -1; }
+  /* tables become one card per row, each cell with its own label */
+  .dept-table thead { display: none; }
+  .dept-table, .dept-table tbody { display: block; }
+  .dept-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .6rem; padding: .6rem; margin-bottom: .6rem;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--primary-softer); position: relative; }
+  .dept-table td { display: flex; flex-direction: column; gap: .15rem; padding: 0; }
+  .dept-table td[data-label]::before { content: attr(data-label); font-size: 11px; color: var(--muted); font-weight: 600; }
+  .dept-table td.row[data-label] { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .dept-table td.row[data-label]::before { flex-basis: 100%; }
+  .dept-table td[data-label="Name"], .dept-table td[data-label="Name (2nd language)"] { grid-column: 1 / -1; }
+  .dept-table td.del { position: absolute; top: .4rem; right: .4rem; width: auto; }
+  .dept-table td[colspan] { display: block; }
+  .year-table td.center { flex-direction: row; align-items: center; gap: .4rem; grid-column: 1 / -1; text-align: left; }
+  .year-table td.center::before { order: 2; }
+  .year-table td[data-label="Year"] { grid-column: 1 / -1; }
+  #settings-preview .card { zoom: 1; }
+}
+@media (max-width: 380px) { .dept-table tr { grid-template-columns: 1fr; } }
+
+/* ---------- top bar on small screens ---------- */
+@media (max-width: 760px) {
+  .topbar { gap: .4rem .8rem; padding: .5rem .8rem; }
+  .topbar .brand { flex: 1; min-width: 0; }
+  .topbar #brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .user { order: 2; font-size: 12px; }
+  .topbar #user-email { display: none; }
+  #nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -.3rem; }
+  #nav::-webkit-scrollbar { display: none; }
+  #nav button { white-space: nowrap; flex: none; }
+}
