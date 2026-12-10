@@ -227,3 +227,14 @@ When a parent whose relationship is **Father** and one whose relationship is **M
 - Other relationships (Grandmother, Guardian, …) keep their own card.
 - **Settings → Parent card** switches back to *One card per parent*.
 - In the Designer, a photo element can show the **Father** or **Mother**, and text can use `{fatherName}`, `{motherName}`, `{fatherPhone}`, `{motherPhone}`, and so on.
+
+## Users
+
+Admins have a **Users** tab:
+
+- **+ Add user:** enter a name, email, role (Staff or Admin) and a password (one is generated). The account is created in Firebase Authentication; give the person the password shown.
+- **Role:** *Admin* can change settings, card designs and users. *Staff* can manage students and parents and print cards. *No access* blocks sign-in.
+- **Remove access / Give access:** the account is kept, so access can be given back. To delete an account completely, use Firebase console → Authentication.
+- **Send password reset:** emails the person a link to set a new password.
+- You can't change your own role or remove yourself, so there is always at least one admin.
+- **Add an existing account:** for an account already in Firebase Authentication, use its UID.

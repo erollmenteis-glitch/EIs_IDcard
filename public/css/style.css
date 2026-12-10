@@ -181,3 +181,7 @@ dialog.wide-dialog { max-width: 980px; }
 .crop-handle[data-h="nw"] { left: -8px; top: -8px; cursor: nwse-resize; }
 .crop-bar { align-items: center; gap: .5rem; }
 .crop-bar .spacer { flex: 1; }
+
+/* users */
+#user-rows tr.row-off td { color: var(--muted); }
+#user-created code.pw { font-size: 1.1rem; background: #f3f4f6; padding: .1rem .4rem; border-radius: 4px; user-select: all; }

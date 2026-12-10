@@ -36,6 +36,7 @@
         <button data-tab="designer">Designer</button>
         <button data-tab="history">History</button>
         <button data-tab="settings">Settings</button>
+        <button data-tab="users" class="admin-only hidden">Users</button>
       </nav>
       <div class="user"><span id="user-email"></span> <button id="btn-logout" class="btn small">Sign out</button></div>
     </header>
@@ -173,6 +174,18 @@
         <table class="grid">
           <thead><tr><th>Date</th><th>Type</th><th>Card ID</th><th>Name</th><th>Sides</th><th>Printed by</th></tr></thead>
           <tbody id="history-rows"></tbody>
+        </table>
+      </section>
+
+      <!-- Users (admins) -->
+      <section id="tab-users" class="tab hidden">
+        <div class="toolbar">
+          <button class="btn primary" id="btn-user-add">+ Add user</button>
+          <span class="muted small">Admins can change settings, card designs and users. Staff can manage students and parents and print cards.</span>
+        </div>
+        <table class="grid">
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last sign-in</th><th>Added</th><th></th></tr></thead>
+          <tbody id="user-rows"></tbody>
         </table>
       </section>
 
@@ -394,6 +407,35 @@
         <button value="import" class="btn primary" id="btn-import-run" disabled>Import</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="dlg-user" class="no-print">
+    <form method="dialog" id="user-form" class="form-grid">
+      <h2>Add user</h2>
+      <label>Name <input name="name" required placeholder="Sok Dara" /></label>
+      <label>Email <input name="email" type="email" required autocomplete="off" /></label>
+      <label>Role
+        <select name="role"><option value="staff">Staff</option><option value="admin">Admin</option></select>
+      </label>
+      <label>Password
+        <span class="row"><input name="password" minlength="6" autocomplete="new-password" /><button type="button" class="btn small" id="btn-user-genpw">New</button></span>
+      </label>
+      <details class="wide">
+        <summary class="small">Add an existing account (already in Firebase Authentication)</summary>
+        <label>Account UID <input name="uid" placeholder="from Firebase console → Authentication → Users" /></label>
+        <p class="muted small">With a UID, no new account is created and the password above is ignored.</p>
+      </details>
+      <p id="user-form-error" class="error wide"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn" formnovalidate>Cancel</button>
+        <button value="save" class="btn primary">Add user</button>
+      </div>
+    </form>
+    <div id="user-created" class="hidden">
+      <h2>User added</h2>
+      <p id="user-created-text"></p>
+      <div class="dialog-actions"><button class="btn primary" onclick="this.closest('dialog').close()">Done</button></div>
+    </div>
   </dialog>
 
   <dialog id="dlg-export" class="no-print">

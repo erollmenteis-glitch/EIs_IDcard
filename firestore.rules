@@ -5,20 +5,31 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function role() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role;
+    }
+
+    // A staff record with role "disabled" means access was removed in the Users tab.
     function isStaff() {
       return request.auth != null
-        && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && role() in ['admin', 'staff'];
     }
 
     function isAdmin() {
-      return isStaff()
-        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'admin';
+      return isStaff() && role() == 'admin';
     }
 
-    // Staff can read their own record; only admins manage staff.
+    // Users: admins manage everyone except their own role (so there is always an admin).
+    // Anyone with a record may update their own email and last sign-in time.
     match /staff/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
-      allow write: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.role in ['admin', 'staff', 'disabled'];
+      allow update: if (isAdmin() && request.resource.data.role in ['admin', 'staff', 'disabled']
+                        && (uid != request.auth.uid || request.resource.data.role == resource.data.role))
+                    || (request.auth != null && request.auth.uid == uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'lastLoginAt']));
+      allow delete: if isAdmin() && uid != request.auth.uid;
     }
 
     match /students/{id} {

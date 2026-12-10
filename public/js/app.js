@@ -1,11 +1,12 @@
 import {
   configured, auth, db,
   onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
-  collection, doc, getDoc, getDocs, setDoc, deleteDoc,
+  collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
   query, orderBy, limit, serverTimestamp, writeBatch,
 } from "./firebase.js";
 import { esc, fmtDate, studentFront, studentBack, parentFront, parentBack, parentPairFront, familyFront, familyBack, transportText, pageSize } from "./cards.js";
 import { pairOf, cardOwner, pairContext } from "./family.js";
+import { initUsers } from "./users.js";
 import { SPEC, readTable, prepareImport, exportRecords, downloadTemplate } from "./importexport.js";
 import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
 import { initDesigner, fileToDataUrl } from "./designer.js";
@@ -110,11 +111,17 @@ onAuthStateChanged(auth, async (user) => {
     const staff = await getDoc(doc(db, "staff", user.uid));
     if (!staff.exists()) throw new Error("not-staff");
     state.role = staff.data().role || "staff";
-  } catch {
-    $("#login-error").textContent = `This account is not registered as staff. Ask an admin to add UID ${user.uid} to the "staff" collection.`;
+    if (state.role === "disabled") throw new Error("disabled");
+    // Keep the Users list up to date (staff may only change these two fields of their own record).
+    updateDoc(doc(db, "staff", user.uid), { email: user.email, lastLoginAt: serverTimestamp() }).catch(() => {});
+  } catch (err) {
+    $("#login-error").textContent = err.message === "disabled"
+      ? "Your access to this system has been removed. Ask an admin if you need it back."
+      : `This account is not registered as staff. Ask an admin to add it in the Users tab (UID ${user.uid}).`;
     await signOut(auth);
     return;
   }
+  document.querySelectorAll(".admin-only").forEach((el) => el.classList.toggle("hidden", state.role !== "admin"));
   $("#view-login").classList.add("hidden");
   $("#view-app").classList.remove("hidden");
   $("#user-email").textContent = `${user.email} (${state.role})`;
@@ -154,6 +161,7 @@ $("#nav").addEventListener("click", (e) => {
   if (b.dataset.tab === "print") renderQueue();
   if (b.dataset.tab === "settings") renderSettingsPreview();
   if (b.dataset.tab === "designer") designer.open();
+  if (b.dataset.tab === "users") users.open();
 });
 
 /* ============================ students ============================ */
@@ -1217,6 +1225,8 @@ $("#settings-form").addEventListener("submit", async (e) => {
 });
 
 /* ============================ designer ============================ */
+const users = initUsers({ state, toast });
+
 const designer = initDesigner({
   state,
   toast,
