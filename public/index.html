@@ -206,6 +206,8 @@
               </select>
             </label>
             <label>Student card colour <input type="color" name="studentColor" /></label>
+            <label>Student photo shape <select name="studentPhotoShape"><option value="portrait">Portrait (4:5)</option><option value="square">Square</option><option value="rounded">Rounded square</option><option value="circle">Circle</option><option value="oval">Oval</option></select></label>
+            <label>Parent photo shape <select name="parentPhotoShape"><option value="portrait">Portrait (4:5)</option><option value="square">Square</option><option value="rounded">Rounded square</option><option value="circle">Circle</option><option value="oval">Oval</option></select></label>
             <label>Parent card colour <input type="color" name="parentColor" /></label>
             <label>Academic year <input name="academicYear" placeholder="2026-2027" /></label>
             <label>Remove photo background automatically on upload
@@ -239,7 +241,14 @@
     <form method="dialog" id="student-form" class="form-grid">
       <h2 id="student-form-title">Student</h2>
       <div class="photo-edit">
-        <img id="student-photo-preview" class="photo-preview" alt="" />
+<div class="photo-adjust">
+          <div class="photo-frame" id="student-photo-frame" title="Drag to move the photo, scroll to zoom"><img id="student-photo-preview" alt="" draggable="false" /></div>
+          <div class="adj-row">
+            <input type="range" min="1" max="3" step="0.05" value="1" data-zoom="student" aria-label="Zoom" title="Zoom" />
+            <button type="button" class="btn small" data-adj-reset="student" title="Reset zoom and position">Reset</button>
+          </div>
+          <span class="muted small">Drag to move · zoom</span>
+        </div>
         <div class="photo-tools">
           <input type="file" id="student-photo" accept="image/*" capture="user" />
           <div class="row">
@@ -290,7 +299,14 @@
     <form method="dialog" id="parent-form" class="form-grid">
       <h2 id="parent-form-title">Parent / Guardian</h2>
       <div class="photo-edit">
-        <img id="parent-photo-preview" class="photo-preview" alt="" />
+<div class="photo-adjust">
+          <div class="photo-frame" id="parent-photo-frame" title="Drag to move the photo, scroll to zoom"><img id="parent-photo-preview" alt="" draggable="false" /></div>
+          <div class="adj-row">
+            <input type="range" min="1" max="3" step="0.05" value="1" data-zoom="parent" aria-label="Zoom" title="Zoom" />
+            <button type="button" class="btn small" data-adj-reset="parent" title="Reset zoom and position">Reset</button>
+          </div>
+          <span class="muted small">Drag to move · zoom</span>
+        </div>
         <div class="photo-tools">
           <input type="file" id="parent-photo" accept="image/*" capture="user" />
           <div class="row">

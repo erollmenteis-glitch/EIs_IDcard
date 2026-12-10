@@ -41,11 +41,18 @@
 }
 .card-body { flex: 1; display: flex; min-height: 0; }
 .card-photo {
-  object-fit: cover;
   border: .4mm solid var(--c);
   border-radius: 1.2mm;
   background: #eef2f7;
+  overflow: hidden;
 }
+.card-photo img, .child-photo img { width: 100%; height: 100%; display: block; object-fit: cover; }
+/* photo shapes (Settings → Photo shape) */
+.card-portrait .card-photo.shape-square, .card-portrait .card-photo.shape-rounded, .card-portrait .card-photo.shape-circle { width: 28mm; height: 28mm; }
+.card-landscape .card-photo.shape-square, .card-landscape .card-photo.shape-rounded, .card-landscape .card-photo.shape-circle { width: 23.5mm; height: 23.5mm; }
+.child-photo.shape-square, .child-photo.shape-rounded, .child-photo.shape-circle { width: 9mm; height: 9mm; }
+.card-photo.shape-circle, .card-photo.shape-oval, .child-photo.shape-circle, .child-photo.shape-oval { border-radius: 50%; }
+.card-photo.shape-rounded, .child-photo.shape-rounded { border-radius: 22%; }
 .card-photo-empty { display: flex; align-items: center; justify-content: center; color: #9aa4b2; font-size: 6pt; }
 .card-name { font-size: 9pt; font-weight: 800; line-height: 1.1; text-transform: uppercase; color: #0b1220; }
 .card-name-local { font-size: 8pt; line-height: 1.2; margin-top: .3mm; }
@@ -119,7 +126,7 @@
 .card-landscape .children { display: grid; grid-template-columns: 1fr 1fr; }
 .child { display: flex; align-items: center; gap: 1.5mm; font-size: 6pt; line-height: 1.25; }
 .child span { color: #5b6472; font-size: 5.5pt; }
-.child-photo { width: 8mm; height: 10mm; object-fit: cover; border-radius: .8mm; border: .25mm solid var(--c); flex: none; }
+.child-photo { width: 8mm; height: 10mm; border-radius: .8mm; border: .25mm solid var(--c); flex: none; overflow: hidden; background: #eef2f7; box-sizing: border-box; }
 .child-photo.card-photo-empty { font-size: 4pt; }
 
 /* ================= PRINT ================= */

@@ -9,6 +9,7 @@ import { SPEC, readTable, prepareImport, exportRecords, downloadTemplate } from 
 import { tplKey, renderTemplate, fitText, buildVars } from "./templates.js";
 import { initDesigner, fileToDataUrl } from "./designer.js";
 import { studies, studentColor, findDept } from "./departments.js";
+import { SHAPES, shapeOf, adjStyle, cleanAdj, elementRadius } from "./photoshape.js";
 
 // Background removal loads a 16 MB model, so only fetch it when first used.
 let bgModule = null;
@@ -31,6 +32,8 @@ const DEFAULT_SETTINGS = {
   defaultValidUntil: "2027-07-31",
   signatory: "Principal",
   autoRemoveBg: "no",
+  studentPhotoShape: "portrait",
+  parentPhotoShape: "portrait",
   departments: [],
   studentBackText: "",
   parentBackText: "",
@@ -49,6 +52,7 @@ const state = {
   queue: JSON.parse(localStorage.getItem("printQueue") || "[]"), // [{type:'student'|'parent', id}]
   editing: null,
   pendingPhoto: null,
+  adj: { z: 1, x: 50, y: 50 }, // photo zoom/position being edited in the open dialog
   parentChildren: [],
 };
 
@@ -263,6 +267,7 @@ function openStudent(st) {
   if (!st) f.validUntil.value = state.settings.defaultValidUntil || "";
   f.studentId.readOnly = !!st;
   showDialogPhoto("student", st);
+  initAdj("student", st);
   $("#student-photo").value = "";
   $("#dlg-student").showModal();
 }
@@ -279,6 +284,7 @@ $("#dlg-student").addEventListener("close", async () => {
     return;
   }
   try {
+    data.photoAdj = cleanAdj(state.adj);
     if (state.pendingPhoto) Object.assign(data, await savePhoto("student", id, state.pendingPhoto));
     data.updatedAt = serverTimestamp();
     if (!state.editing) data.createdAt = serverTimestamp();
@@ -369,6 +375,7 @@ function openParent(p) {
   if (!p) f.validUntil.value = state.settings.defaultValidUntil || "";
   f.parentId.readOnly = !!p;
   showDialogPhoto("parent", p);
+  initAdj("parent", p);
   $("#parent-photo").value = "";
   $("#parent-child-search").value = "";
   $("#parent-child-results").innerHTML = "";
@@ -419,6 +426,7 @@ $("#dlg-parent").addEventListener("close", async () => {
     return;
   }
   try {
+    data.photoAdj = cleanAdj(state.adj);
     if (state.pendingPhoto) Object.assign(data, await savePhoto("parent", id, state.pendingPhoto));
     data.updatedAt = serverTimestamp();
     if (!state.editing) data.createdAt = serverTimestamp();
@@ -582,6 +590,7 @@ for (const p of ["student", "parent"]) {
     if (!file) return;
     state.photoOriginal = await resizeImage(file);
     setPhoto(p, state.photoOriginal);
+    setAdj(p, null); // a new photo starts centred
     photoStatus(p, "");
     document.querySelector(`[data-undo-photo="${p}"]`).classList.add("hidden");
     if (state.settings.autoRemoveBg === "yes") runRemoveBg(p);
@@ -746,7 +755,7 @@ async function importPhotos(type, col, docs, progress) {
       try {
         const blob = await resizeImage(await fetchImage(r.photo));
         const { thumb, photoV } = await savePhoto(type, r.id, blob);
-        await setDoc(doc(db, col, r.id), { thumb, photoV, photoSrc: r.photo }, { merge: true });
+        await setDoc(doc(db, col, r.id), { thumb, photoV, photoSrc: r.photo, photoAdj: null }, { merge: true });
         ok++;
       } catch (err) {
         failed.push({ r, msg: err.message });
@@ -804,7 +813,7 @@ function cardSides(type, rec, s = state.settings, sampleKids = null) {
     ? [studentFront(rec, s), studentBack(rec, s)]
     : [parentFront(rec, s), parentBack(rec, s, kids)];
   const ctx = {
-    vars: buildVars(type, rec, s, kids), photoUrl: rec.photoUrl, logoUrl: s.logoUrl, children: kids,
+    vars: buildVars(type, rec, s, kids), photoUrl: rec.photoUrl, photoAdj: rec.photoAdj, logoUrl: s.logoUrl, children: kids,
     color: type === "parent" ? s.parentColor : studentColor(rec, s),
     settings: s,
   };
@@ -1002,6 +1011,53 @@ $("#btn-dept-add").addEventListener("click", () => {
   renderDeptRows();
   $("#dept-rows tr:last-child [data-f=name]")?.focus();
 });
+
+/* ---------- photo zoom / position in the Edit dialogs ---------- */
+// The frame matches the photo shape on this card type's front (custom design or built-in).
+function photoFrameFor(type) {
+  const s = state.settings;
+  const tpl = state.templates[tplKey(type, "front", s.orientation)];
+  const el = tpl?.enabled && (tpl.elements || []).find((e) => e.type === "photo");
+  if (el) return { aspect: (+el.w || 4) / (+el.h || 5), radius: elementRadius(el) || (+el.radius ? "8px" : "2px") };
+  const sh = SHAPES[shapeOf(s[`${type}PhotoShape`])];
+  return { aspect: sh.aspect, radius: sh.radius || "6px" };
+}
+function setAdj(p, a) {
+  state.adj = { z: 1, x: 50, y: 50, ...(a || {}) };
+  $(`#${p}-photo-preview`).style.cssText = adjStyle(state.adj);
+  document.querySelector(`[data-zoom="${p}"]`).value = state.adj.z;
+}
+function initAdj(p, rec) {
+  const f = photoFrameFor(p), frame = $(`#${p}-photo-frame`);
+  frame.style.height = Math.round(110 / f.aspect) + "px";
+  frame.style.borderRadius = f.radius;
+  setAdj(p, rec?.photoAdj);
+}
+for (const p of ["student", "parent"]) {
+  const frame = $(`#${p}-photo-frame`);
+  let drag = null;
+  frame.addEventListener("pointerdown", (e) => {
+    drag = { px: e.clientX, py: e.clientY, x: state.adj.x, y: state.adj.y };
+    frame.setPointerCapture(e.pointerId);
+  });
+  frame.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    // Dragging right shows more of the left side of the photo, like moving a print under a frame.
+    const k = 100 / state.adj.z;
+    const x = Math.min(100, Math.max(0, drag.x - ((e.clientX - drag.px) / frame.clientWidth) * k));
+    const y = Math.min(100, Math.max(0, drag.y - ((e.clientY - drag.py) / frame.clientHeight) * k));
+    setAdj(p, { ...state.adj, x, y });
+  });
+  const end = () => { drag = null; };
+  frame.addEventListener("pointerup", end);
+  frame.addEventListener("pointercancel", end);
+  frame.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    setAdj(p, { ...state.adj, z: Math.min(3, Math.max(1, state.adj.z * (1 - e.deltaY * 0.0015))) });
+  }, { passive: false });
+  document.querySelector(`[data-zoom="${p}"]`).addEventListener("input", (e) => setAdj(p, { ...state.adj, z: +e.target.value }));
+  document.querySelector(`[data-adj-reset="${p}"]`).addEventListener("click", () => setAdj(p, null));
+}
 
 function fillSettingsForm() {
   deptDraft = (state.settings.departments || []).map((d) => ({ ...d }));

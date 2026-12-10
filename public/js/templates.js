@@ -7,6 +7,7 @@
 // type: text | photo | logo | qr | rect | image | children
 // Text may contain {placeholders} that are filled from the record and settings.
 
+import { shapeOf, adjStyle, elementRadius } from "./photoshape.js";
 import { esc, fmtDate, qrSvg, CARD_W, CARD_H } from "./cards.js";
 import { studies, studySummary } from "./departments.js";
 
@@ -138,9 +139,10 @@ function renderElement(e, ctx, editing) {
     case "photo": {
       const fit = e.objectFit || "cover";
       const inner = ctx.photoUrl
-        ? `<img src="${esc(ctx.photoUrl)}" alt="" style="object-fit:${fit}" />`
+        ? `<img src="${esc(ctx.photoUrl)}" alt="" style="${adjStyle(ctx.photoAdj, fit)}" />`
         : `<div class="el-placeholder">PHOTO</div>`;
-      return `<div ${attrs} style="${boxStyle(e)}">${inner}</div>`;
+      const r = elementRadius(e);
+      return `<div ${attrs} style="${boxStyle(e)}${r ? `;border-radius:${r}` : ""}">${inner}</div>`;
     }
     case "logo": {
       const inner = ctx.logoUrl
@@ -163,7 +165,9 @@ function renderElement(e, ctx, editing) {
       const cols = +e.columns || 1;
       const list = kids.slice(0, +e.max || 4).map((c) => `
         <div class="child">
-          ${c.photoUrl ? `<img class="child-photo" src="${esc(c.photoUrl)}" alt="" />` : `<div class="child-photo card-photo-empty">PHOTO</div>`}
+          ${c.photoUrl
+            ? `<div class="child-photo shape-${shapeOf(ctx.settings?.studentPhotoShape)}"><img src="${esc(c.photoUrl)}" alt="" style="${adjStyle(c.photoAdj)}" /></div>`
+            : `<div class="child-photo shape-${shapeOf(ctx.settings?.studentPhotoShape)} card-photo-empty">PHOTO</div>`}
           <div><b>${esc(c.fullName)}</b><br><span>${esc([c.studentId, studySummary(c, ctx.settings || {})].filter(Boolean).join(" • "))}</span></div>
         </div>`).join("");
       return `<div ${attrs} style="${boxStyle(e)};font-size:${+e.fontSize || 6}pt;color:${e.color || "#111"};grid-template-columns:repeat(${cols},1fr)">${list || (editing ? '<div class="el-placeholder">CHILDREN LIST</div>' : "")}</div>`;

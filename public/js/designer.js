@@ -1,4 +1,5 @@
 // Visual card designer: drag, resize and style elements on each card side.
+import { SHAPES } from "./photoshape.js";
 import { esc } from "./cards.js";
 import { studentColor } from "./departments.js";
 import {
@@ -91,7 +92,7 @@ export function initDesigner(api) {
     }
     const sample = rec === SAMPLE[d.type] ? sampleWithDepts(rec, s) : rec;
     const color = d.type === "parent" ? s.parentColor : studentColor(sample, s);
-    return { vars: buildVars(d.type, sample, s, children), photoUrl: rec.photoUrl, logoUrl: s.logoUrl, children, color, settings: s };
+    return { vars: buildVars(d.type, sample, s, children), photoUrl: rec.photoUrl, photoAdj: rec.photoAdj, logoUrl: s.logoUrl, children, color, settings: s };
   }
 
   /* ---------- rendering ---------- */
@@ -143,7 +144,7 @@ export function initDesigner(api) {
       ["letterSpacing", "Letter spacing (mm)", "num"], ["lineHeight", "Line height", "num"]],
     box: [["fill", "Fill colour", "fill"], ["borderColor", "Border colour", "color"], ["borderWidth", "Border (mm)", "num"],
       ["radius", "Corner radius (mm)", "num"], ["opacity", "Opacity (0–1)", "num"]],
-    photo: [["objectFit", "Photo fit", ["cover", "contain"]]],
+    photo: [["shape", "Shape", "shape"], ["objectFit", "Photo fit", ["cover", "contain"]]],
     image: [["src", "Image", "upload"], ["objectFit", "Fit", ["contain", "cover"]]],
     qr: [["value", "QR content — e.g. {id}", "text"]],
     children: [["columns", "Columns", "num"], ["max", "Max children", "num"], ["fontSize", "Size (pt)", "num"], ["color", "Colour", "color"]],
@@ -163,6 +164,8 @@ export function initDesigner(api) {
     if (kind === "fill") return `<label>${label}<span class="row"><input type="color" data-k="${key}" value="${esc(v || "#ffffff")}" ${v ? "" : "disabled"}/>
       <label class="check"><input type="checkbox" data-nofill="1" ${v ? "" : "checked"}/> none</label></span></label>`;
     if (kind === "font") return `<label>${label}<select data-k="${key}">${FONTS.map(([f, n]) => `<option value="${esc(f)}" ${f === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
+    if (kind === "shape") return `<label>${label}<select data-k="${key}"><option value="">Box (use corner radius)</option>${Object.entries(SHAPES)
+      .map(([k, x]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>`;
     if (kind === "upload") return `<label>${label}<input type="file" accept="image/*" data-upload="${key}"/></label>`;
     if (Array.isArray(kind)) return `<label>${label}<select data-k="${key}">${kind.map((o) => `<option ${o === v ? "selected" : ""}>${o}</option>`).join("")}</select></label>`;
     return `<label>${label}<input data-k="${key}" value="${esc(v)}" id="${id}"/></label>`;
@@ -202,6 +205,11 @@ export function initDesigner(api) {
     if (!k) return;
     let v = t.type === "checkbox" ? t.checked : t.value;
     if (t.type === "number") v = v === "" ? "" : +v;
+    if (k === "shape" && SHAPES[v]) {
+      // Square shapes get a square frame; portrait and oval a 4:5 frame.
+      change(() => { e.shape = v; e.h = round(e.w / SHAPES[v].aspect); }, { rerenderProps: true });
+      return;
+    }
     change(() => { e[k] = v; });
   });
 

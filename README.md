@@ -190,3 +190,9 @@ The Settings page shows a live preview of all four card sides.
 ## Khmer font
 
 Cards use a bundled copy of Noto Sans Khmer (`public/vendor/fonts`, SIL Open Font License) for Khmer text, so names print the same on every computer, even one without Khmer fonts installed.
+
+## Photo shape and adjustment
+
+- **Settings → Card design → Student / Parent photo shape**: Portrait (4:5), Square, Rounded square, Circle or Oval for the built-in cards. Children's photos on the parent card follow the student shape.
+- **Designer**: select the photo element and choose a **Shape**. Square shapes resize the frame to a square, Portrait and Oval to 4:5.
+- **Edit dialog**: the photo frame matches the card's shape. Drag the photo to move it, and use the slider or mouse wheel to zoom; **Reset** centres it again. The adjustment is saved per person and used on every card. Choosing a new photo starts centred.

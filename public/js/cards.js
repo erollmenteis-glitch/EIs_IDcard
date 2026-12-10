@@ -1,3 +1,4 @@
+import { shapeOf, adjStyle } from "./photoshape.js";
 import { studies, studySummary, studentColor } from "./departments.js";
 
 // Card rendering. Every card is drawn at true CR80 size (85.6 × 54 mm) so it
@@ -24,10 +25,10 @@ export function qrSvg(text) {
   return qr.createSvgTag({ cellSize: 2, margin: 0, scalable: true });
 }
 
-function photo(url, cls = "card-photo") {
+function photo(url, cls = "card-photo", shape = "portrait", adj = null) {
   return url
-    ? `<img class="${cls}" src="${esc(url)}" alt="" />`
-    : `<div class="${cls} card-photo-empty">PHOTO</div>`;
+    ? `<div class="${cls} shape-${shapeOf(shape)}"><img src="${esc(url)}" alt="" style="${adjStyle(adj)}" /></div>`
+    : `<div class="${cls} shape-${shapeOf(shape)} card-photo-empty">PHOTO</div>`;
 }
 
 function header(s, label) {
@@ -58,7 +59,7 @@ export function studentFront(st, s) {
   return shell(s, "student", "front", `
     ${header(s, "STUDENT ID CARD")}
     <div class="card-body">
-      ${photo(st.photoUrl)}
+      ${photo(st.photoUrl, "card-photo", s.studentPhotoShape, st.photoAdj)}
       <div class="card-info">
         <div class="card-name">${esc(st.fullName)}</div>
         ${st.fullNameLocal ? `<div class="card-name-local">${esc(st.fullNameLocal)}</div>` : ""}
@@ -96,7 +97,7 @@ export function parentFront(p, s) {
   return shell(s, "parent", "front", `
     ${header(s, "PARENT / GUARDIAN")}
     <div class="card-body">
-      ${photo(p.photoUrl)}
+      ${photo(p.photoUrl, "card-photo", s.parentPhotoShape, p.photoAdj)}
       <div class="card-info">
         <div class="card-name">${esc(p.fullName)}</div>
         ${p.fullNameLocal ? `<div class="card-name-local">${esc(p.fullNameLocal)}</div>` : ""}
@@ -113,7 +114,7 @@ export function parentFront(p, s) {
 export function parentBack(p, s, children = []) {
   const list = children.slice(0, 4).map((c) => `
     <div class="child">
-      ${photo(c.photoUrl, "child-photo")}
+      ${photo(c.photoUrl, "child-photo", s.studentPhotoShape, c.photoAdj)}
       <div><b>${esc(c.fullName)}</b><br><span>${esc([c.studentId, studySummary(c, s)].filter(Boolean).join(" • "))}</span></div>
     </div>`).join("");
   return shell(s, "parent", "back", `
