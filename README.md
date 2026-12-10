@@ -169,6 +169,11 @@ Full photos load only when a card is previewed or printed. The free Spark plan i
 storage and 50,000 reads per day, which is enough for several thousand cardholders.
 The school logo and Designer images are stored as images inside `settings/school` and `templates/`.
 
+### Photo links and enrollment status (students and parents)
+
+- A **Photo** column (also "Photo URL", "Image", "Picture") with web links is downloaded during import and saved like an uploaded photo. Google Drive share links work when the file is shared as "Anyone with the link". Some websites block downloads from other sites; those rows are listed after the import so you can add the photo by hand. Re-importing the same link does not download it again.
+- An **Enrollment status** (or "Status") column: rows whose status contains "withdrawn" are skipped. Students already in the system are not deleted.
+
 ## Removing photo backgrounds
 
 In a student or parent dialog, choose a photo, pick the new background (White, Light blue, Grey, Blue, Red,

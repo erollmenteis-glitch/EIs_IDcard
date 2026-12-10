@@ -138,10 +138,21 @@ export function prepareImport(type, table, ctx) {
       if (i !== en && f?.key === "fullName") colField[i] = hasLocal ? null : spec.fields.find((x) => x.key === "fullNameLocal");
     });
   }
+  // Extra columns used during import but not stored as fields: a photo link and an enrollment status.
+  const META = {
+    photo: ["photo", "photourl", "photolink", "image", "imageurl", "imagelink", "picture", "pictureurl", "img"],
+    status: ["status", "enrollmentstatus", "enrolmentstatus", "studentstatus"],
+  };
+  const metaCol = {};
+  for (const [k, al] of Object.entries(META)) {
+    const i = table.headers.findIndex((h, j) => !colField[j] && al.includes(norm(h)));
+    if (i >= 0) metaCol[k] = i;
+  }
   // If two columns map to the same field, keep the first one.
   const seen = new Set();
   colField.forEach((f, i) => { if (f && seen.has(f.key)) colField[i] = null; else if (f) seen.add(f.key); });
-  const columns = table.headers.map((h, i) => ({ header: h, field: colField[i]?.key || null }));
+  const metaOf = (i) => Object.keys(metaCol).find((k) => metaCol[k] === i);
+  const columns = table.headers.map((h, i) => ({ header: h, field: colField[i]?.key || (metaOf(i) ? `_${metaOf(i)}` : null) }));
   // Read-only columns from our own export are ignored silently.
   const exportOnly = new Set(EXTRA[type].map(([h]) => norm(h)));
   columns.forEach((c) => { if (!c.field && exportOnly.has(norm(c.header))) c.exportOnly = true; });
@@ -155,8 +166,13 @@ export function prepareImport(type, table, ctx) {
   }
 
   const byId = new Map();
+  const withdrawn = [];
   table.rows.forEach((cells, ri) => {
     const row = ri + 2; // spreadsheet row number (header is row 1)
+    if (metaCol.status != null && /withdr/i.test(unguard(cells[metaCol.status]))) {
+      if (cells.some((c) => String(c ?? "").trim())) withdrawn.push(row);
+      return;
+    }
     const data = {};
     colField.forEach((f, ci) => {
       if (!f) return;
@@ -186,10 +202,17 @@ export function prepareImport(type, table, ctx) {
       return;
     }
     const id = safeId(data[spec.idField]);
+    let photo = metaCol.photo != null ? unguard(cells[metaCol.photo]).trim() : "";
+    if (photo && !/^https?:\/\/\S+$/i.test(photo)) {
+      issues.push({ row, level: "warn", msg: `Photo "${photo.slice(0, 60)}" is not a web link (http… or https…); no photo imported` });
+      photo = "";
+    }
     if (byId.has(id)) issues.push({ row, level: "warn", msg: `Duplicate ID ${data[spec.idField]} in the file: this row replaces row ${byId.get(id).row}` });
-    byId.set(id, { row, id, data, isNew: !ctx.existing.has(id) });
+    byId.set(id, { row, id, data, photo, isNew: !ctx.existing.has(id) });
   });
-  return { columns, unknownColumns, records: [...byId.values()].sort((a, b) => a.row - b.row), issues };
+  if (withdrawn.length) issues.unshift({ row: 0, level: "info",
+    msg: `Skipped ${withdrawn.length} withdrawn student${withdrawn.length > 1 ? "s" : ""} (row${withdrawn.length > 1 ? "s" : ""} ${withdrawn.join(", ")})` });
+  return { withdrawn: withdrawn.length, columns, unknownColumns, records: [...byId.values()].sort((a, b) => a.row - b.row), issues };
 }
 
 /* ---------------- export ---------------- */

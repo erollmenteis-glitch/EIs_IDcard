@@ -639,6 +639,7 @@ async function buildImportPreview() {
   const toWrite = plan.records.filter((r) => r.isNew || !skip);
   const nNew = plan.records.filter((r) => r.isNew).length;
   const nUpd = plan.records.length - nNew;
+  const nPhotos = toWrite.filter((r) => r.photo).length;
   const errs = plan.issues.filter((i) => i.level === "error");
   const warns = plan.issues.filter((i) => i.level === "warn");
   const fields = SPEC[importType].fields;
@@ -650,6 +651,8 @@ async function buildImportPreview() {
       <span class="pill">${table.rows.length} rows in file</span>
       <span class="pill new">${nNew} new</span>
       <span class="pill upd">${nUpd} existing ${skip ? "(will be skipped)" : "(will be updated)"}</span>
+      ${plan.withdrawn ? `<span class="pill">${plan.withdrawn} withdrawn (skipped)</span>` : ""}
+      ${nPhotos ? `<span class="pill new">${nPhotos} photo links</span>` : ""}
       ${errs.length ? `<span class="pill err">${errs.length} skipped / errors</span>` : ""}
       ${warns.length ? `<span class="pill warn">${warns.length} warnings</span>` : ""}
     </div>
@@ -693,7 +696,10 @@ $("#import-form").addEventListener("submit", async (e) => {
       $("#import-result").textContent = `Imported ${ok} / ${docs.length}…`;
     }
     const nNew = docs.filter((r) => r.isNew).length;
-    $("#import-result").textContent = `✔ Done: ${nNew} added, ${docs.length - nNew} updated.`;
+    const done = `✔ Done: ${nNew} added, ${docs.length - nNew} updated.`;
+    $("#import-result").textContent = done;
+    const photoRes = await importPhotos(importType, col, docs, (msg) => { $("#import-result").textContent = `${done} ${msg}`; });
+    $("#import-result").innerHTML = esc(done) + photoRes;
     importPlan = null;
     $("#import-file").value = "";
     $("#btn-import-run").textContent = "Import";
@@ -703,6 +709,56 @@ $("#import-form").addEventListener("submit", async (e) => {
     $("#btn-import-run").disabled = false;
   }
 });
+
+/* ---------- photos from links in the import file ---------- */
+// Google Drive share links → a direct image address.
+function directImageUrl(u) {
+  const m = u.match(/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?(?:[^#]*&)?id=|uc\?(?:[^#]*&)?id=|thumbnail\?(?:[^#]*&)?id=)([\w-]{10,})/);
+  return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000` : u;
+}
+async function fetchImage(url) {
+  let res;
+  try {
+    res = await fetch(directImageUrl(url), { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer" });
+  } catch {
+    throw new Error("the website does not allow downloading (CORS) or is unreachable");
+  }
+  if (!res.ok) throw new Error(`the link answered HTTP ${res.status}`);
+  const blob = await res.blob();
+  if (!blob.type.startsWith("image/")) throw new Error("the link is not an image (is the file shared publicly?)");
+  return blob;
+}
+// Downloads each record's photo link and saves it like an uploaded photo.
+// A link already imported for that person (same address, photo present) is not downloaded again.
+async function importPhotos(type, col, docs, progress) {
+  const list = type === "student" ? state.students : state.parents;
+  const byId = new Map(list.map((r) => [r._id, r]));
+  const todo = docs.filter((r) => r.photo && !(byId.get(r.id)?.photoSrc === r.photo && byId.get(r.id)?.photoV));
+  const same = docs.filter((r) => r.photo).length - todo.length;
+  if (!todo.length) return same ? ` <span class="muted">${same} photo${same > 1 ? "s" : ""} unchanged.</span>` : "";
+  const failed = [];
+  let ok = 0, n = 0;
+  const worker = async () => {
+    while (todo.length) {
+      const r = todo.shift();
+      try {
+        const blob = await fetchImage(r.photo);
+        const { thumb, photoV } = await savePhoto(type, r.id, blob);
+        await setDoc(doc(db, col, r.id), { thumb, photoV, photoSrc: r.photo }, { merge: true });
+        ok++;
+      } catch (err) {
+        failed.push({ r, msg: err.message });
+      }
+      progress(`Photos ${++n} / ${n + todo.length}…`);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  failed.sort((a, b) => a.r.row - b.r.row);
+  return ` Photos: ${ok} saved${same ? `, ${same} unchanged` : ""}${failed.length ? `, <b class="error">${failed.length} failed</b>` : ""}.`
+    + (failed.length ? `<ul class="issues">${failed.map((f) =>
+      `<li class="error">Row ${f.r.row} (${esc(f.r.id)}): ${esc(f.msg)}</li>`).join("")}</ul>
+      <span class="muted small">Add these photos from the person's Edit dialog, or check the links open in a private browser window.</span>` : "");
+}
 
 let exportType = "student";
 const selectedIds = (type) =>
