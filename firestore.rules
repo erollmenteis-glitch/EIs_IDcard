@@ -45,6 +45,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Fonts uploaded by admins (e.g. Khmer OS Muol Light), shared by every computer.
+    match /fonts/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
     // Student / parent photos (image data URLs), keyed "{type}_{id}".
     match /photos/{id} {
       allow read, write: if isStaff();

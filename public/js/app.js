@@ -17,6 +17,10 @@ import { applyCachedTheme, themeFromSettings, paletteFromImage } from "./theme.j
 applyCachedTheme();
 import { SHAPES, shapeOf, adjStyle, cleanAdj, elementRadius } from "./photoshape.js";
 import { openCrop } from "./crop.js";
+import { initI18n, tr } from "./i18n.js";
+import { registerFonts, uploadedFonts, khmerFontList, fontStack, readFontFile } from "./fonts.js";
+
+initI18n();
 
 // Background removal loads a 16 MB model, so only fetch it when first used.
 let bgModule = null;
@@ -137,12 +141,15 @@ onAuthStateChanged(auth, async (user) => {
 
 async function loadAll() {
   try {
-    const [s, st, pa, tp] = await Promise.all([
+    const [s, st, pa, tp, fn] = await Promise.all([
       getDoc(doc(db, "settings", "school")),
       getDocs(collection(db, "students")),
       getDocs(collection(db, "parents")),
       getDocs(collection(db, "templates")).catch(() => ({ docs: [] })),
+      getDocs(collection(db, "fonts")).catch(() => ({ docs: [] })),
     ]);
+    state.fontDocs = fn.docs.map((d) => ({ id: d.id, ...d.data() }));
+    await registerFonts(state.fontDocs);
     state.templates = Object.fromEntries(tp.docs.map((d) => [d.id, d.data()]));
     state.settings = withCurrentYear({ ...DEFAULT_SETTINGS, ...(s.exists() ? s.data() : {}) });
     state.students = st.docs.map((d) => ({ _id: d.id, ...d.data() })).sort(byName);
@@ -1531,7 +1538,69 @@ $("#btn-theme-cards").addEventListener("click", async () => {
   toast("Card colours set from the logo. Click Save settings to keep them.");
 });
 
+/* ---------- Khmer fonts ---------- */
+function fillFontSelects() {
+  const opts = khmerFontList();
+  for (const sel of document.querySelectorAll("#settings-form .font-select")) {
+    const v = sel.value;
+    sel.innerHTML = opts.map(([f, n]) => `<option value="${esc(f)}">${esc(n)}</option>`).join("");
+    sel.value = v;
+  }
+}
+function showFontSamples() {
+  const f = $("#settings-form").elements;
+  for (const el of document.querySelectorAll(".font-sample[data-for]")) el.style.fontFamily = fontStack(f[el.dataset.for]?.value || "");
+}
+function renderFontList() {
+  const list = uploadedFonts();
+  const admin = state.role === "admin";
+  $("#font-list").innerHTML = list.length ? list.map((u) => {
+    const d = (state.fontDocs || []).find((x) => x.id === u.id) || {};
+    return `<div class="font-item"><b>${esc(u.name)}</b>
+      <span class="font-sample" style="font-family:${esc(fontStack(`'${u.family}'`))}">សាលារៀន ១២៣ ABC</span>
+      <span class="muted">${d.size ? Math.round(d.size / 1024) + " KB" : ""}</span>
+      ${admin ? `<button type="button" class="btn small danger" data-font-del="${esc(u.id)}">Delete</button>` : ""}</div>`;
+  }).join("") : '<p class="muted small">No uploaded fonts.</p>';
+}
+async function reloadFonts() {
+  const snap = await getDocs(collection(db, "fonts"));
+  state.fontDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  await registerFonts(state.fontDocs);
+  fillFontSelects();
+  renderFontList();
+  showFontSamples();
+}
+$("#font-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const font = await readFontFile(file);
+    const id = font.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "font-" + Date.now();
+    await setDoc(doc(db, "fonts", id), { ...font, addedBy: state.user.email, addedAt: serverTimestamp() });
+    await reloadFonts();
+    toast(`Font "${font.name}" added. Choose it here or in the Designer.`);
+  } catch (err) {
+    toast("Font upload failed: " + err.message, true);
+  }
+});
+$("#font-list").addEventListener("click", async (e) => {
+  const id = e.target.dataset.fontDel;
+  if (!id) return;
+  const name = uploadedFonts().find((u) => u.id === id)?.name || id;
+  if (!confirm(`Delete the font "${name}"? Cards and designs that use it will fall back to the default Khmer font.`)) return;
+  try {
+    await deleteDoc(doc(db, "fonts", id));
+    await reloadFonts();
+    toast("Font deleted.");
+  } catch (err) {
+    toast("Delete failed: " + err.message, true);
+  }
+});
+$("#settings-form").addEventListener("change", (e) => { if (e.target.classList.contains("font-select")) showFontSamples(); });
+
 function fillSettingsForm() {
+  fillFontSelects();
   deptDraft = (state.settings.departments || []).map((d) => ({ ...d }));
   renderDeptRows();
   yearDraft = yearsOf(state.settings).map((y) => ({ ...y, _ownValid: !!y.validUntil && y.validUntil !== y.end }));
@@ -1546,6 +1615,8 @@ function fillSettingsForm() {
   const admin = state.role === "admin";
   for (const el of f.elements) el.disabled = !admin;
   showThemeSwatches();
+  renderFontList();
+  showFontSamples();
 }
 
 function readSettingsForm() {

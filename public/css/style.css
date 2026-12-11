@@ -288,6 +288,7 @@ td.actions .btn { margin: 1px 0; }
   .grid thead th { display: none; }
   .grid thead:has(input) th:first-child { display: flex; align-items: center; gap: .4rem; background: none; padding: 0 0 .4rem .2rem; }
   .grid thead:has(input) th:first-child::after { content: "Select all"; text-transform: none; font-weight: 600; }
+  body.lang-km .grid thead:has(input) th:first-child::after { content: "ជ្រើសទាំងអស់"; }
   .grid tbody { display: block; }
   .grid tbody tr { display: grid; grid-template-columns: 1fr; position: relative; background: #fff; border: 1px solid var(--border);
     border-radius: 10px; margin-bottom: .6rem; padding: .55rem .7rem; }
@@ -350,3 +351,16 @@ td.actions .btn { margin: 1px 0; }
 @media (min-width: 761px) { .vehicle-row + .vehicle-row label > span { display: none; } }
 a.btn { text-decoration: none; display: inline-block; }
 .login-box a.btn.link { text-align: center; }
+
+/* Khmer fonts (settings) */
+.font-sample { font-size: 18px; line-height: 1.7; padding: .3rem .6rem; border: 1px dashed var(--border); border-radius: 8px; background: #fafbfc; overflow-wrap: anywhere; }
+.font-list { display: flex; flex-direction: column; gap: .4rem; margin: .4rem 0 .6rem; }
+.font-item { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 8px; padding: .4rem .6rem; }
+.font-item .font-sample { border: 0; padding: 0; background: none; flex: 1 1 200px; font-size: 16px; }
+.font-item .muted { font-size: 12px; }
+.khmer-fonts code { overflow-wrap: anywhere; }
+
+/* Khmer interface */
+.lang-btn { font-family: "Card Khmer", system-ui, sans-serif; }
+body.lang-km { line-height: 1.5; }
+body.lang-km .btn, body.lang-km #nav button { line-height: 1.6; }

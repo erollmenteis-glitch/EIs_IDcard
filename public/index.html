@@ -6,6 +6,7 @@
   <title>School ID Card System</title>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/card.css" />
+  <link rel="stylesheet" href="css/fonts.css" />
   <script src="vendor/qrcode.js"></script>
 </head>
 <body>
@@ -23,6 +24,7 @@
       <button type="submit" class="btn primary">Sign in</button>
       <button type="button" id="btn-reset" class="btn link">Forgot password?</button>
       <a class="btn link center" href="manual/" target="_blank" rel="noopener">📖 User manual</a>
+      <button type="button" class="btn link center lang-btn" data-lang-switch title="Language">ខ្មែរ</button>
       <p id="login-error" class="error"></p>
     </form>
   </section>
@@ -40,7 +42,7 @@
         <button data-tab="settings">Settings</button>
         <button data-tab="users" class="admin-only hidden">Users</button>
       </nav>
-      <div class="user"><span id="user-email"></span> <a class="btn small" href="manual/" target="_blank" rel="noopener" title="User manual">❓ Help</a> <button id="btn-logout" class="btn small">Sign out</button></div>
+      <div class="user"><span id="user-email"></span> <a class="btn small" href="manual/" target="_blank" rel="noopener" title="User manual">❓ Help</a> <button type="button" class="btn small lang-btn" data-lang-switch title="Language">ខ្មែរ</button> <button id="btn-logout" class="btn small">Sign out</button></div>
     </header>
 
     <main class="no-print">
@@ -295,6 +297,20 @@
             <label>Principal / signatory name <input name="signatory" /></label>
             <label>Student card back text <textarea name="studentBackText" rows="3"></textarea></label>
             <label>Parent card back text <textarea name="parentBackText" rows="3"></textarea></label>
+          </fieldset>
+          <fieldset class="khmer-fonts">
+            <legend>Khmer fonts</legend>
+            <label>School name in Khmer (cards) <select name="khmerTitleFont" class="font-select"></select></label>
+            <div class="font-sample" data-for="khmerTitleFont">សាលាអន្តរជាតិ ព្រះរាជាណាចក្រកម្ពុជា</div>
+            <label>Names in Khmer (cards) <select name="khmerNameFont" class="font-select"></select></label>
+            <div class="font-sample" data-for="khmerNameFont">សុខ ដារ៉ា · ចាន់ ស្រីនាង</div>
+            <div class="full">
+              <p class="muted small">These apply to the built-in card layouts. In the Designer, pick a font for each text box.
+                <b>Khmer OS Muol Light</b> and <b>Khmer OS Muol</b> are used when installed on the computer; otherwise the free <b>Moul</b> font looks almost the same.
+                To print the exact font on every computer, upload it below (e.g. <code>C:\Windows\Fonts\KhmerOSmuollight.ttf</code>).</p>
+              <div id="font-list" class="font-list"></div>
+              <label class="btn admin-only">⬆ Upload font (.ttf, .otf, .woff) <input type="file" id="font-file" accept=".ttf,.otf,.woff,.woff2" hidden /></label>
+            </div>
           </fieldset>
           <div class="toolbar settings-save">
             <span class="muted small">Changes apply after you save.</span>

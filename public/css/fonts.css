@@ -1,0 +1,18 @@
+/* Khmer fonts bundled with the app (SIL Open Font License, see vendor/fonts/khmer/OFL.txt).
+   Each covers Khmer letters only; Latin text falls back to the next font in the list. */
+@font-face { font-family: "KH Moul"; src: local("Khmer OS Muol Light"), local("KhmerOSMuolLight"), url("../vendor/fonts/khmer/moul-khmer-400.woff2") format("woff2"); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Moul Bold"; src: local("Khmer OS Muol"), local("KhmerOSMuol"), url("../vendor/fonts/khmer/moul-khmer-400.woff2") format("woff2"); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Moulpali"; src: url("../vendor/fonts/khmer/moulpali-khmer-400.woff2") format("woff2"); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Koulen"; src: url("../vendor/fonts/khmer/koulen-khmer-400.woff2") format("woff2"); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Bokor"; src: url("../vendor/fonts/khmer/bokor-khmer-400.woff2") format("woff2"); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Dangrek"; src: url("../vendor/fonts/khmer/dangrek-khmer-400.woff2") format("woff2"); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Siemreap"; src: local("Khmer OS Siemreap"), url("../vendor/fonts/khmer/siemreap-khmer-400.woff2") format("woff2"); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Battambang"; src: local("Khmer OS Battambang"), url("../vendor/fonts/khmer/battambang-khmer-400.woff2") format("woff2"); font-weight: 400; unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Battambang"; src: url("../vendor/fonts/khmer/battambang-khmer-700.woff2") format("woff2"); font-weight: 600 900; unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Hanuman"; src: url("../vendor/fonts/khmer/hanuman-khmer-400.woff2") format("woff2"); font-weight: 400; unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Hanuman"; src: url("../vendor/fonts/khmer/hanuman-khmer-700.woff2") format("woff2"); font-weight: 600 900; unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Kantumruy"; src: url("../vendor/fonts/khmer/kantumruy-pro-khmer-400.woff2") format("woff2"); font-weight: 400; unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+@font-face { font-family: "KH Kantumruy"; src: url("../vendor/fonts/khmer/kantumruy-pro-khmer-700.woff2") format("woff2"); font-weight: 600 900; unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC; font-display: swap; }
+
+.card-school-local { font-family: var(--kh-title, inherit); }
+.card-name-local { font-family: var(--kh-name, inherit); }

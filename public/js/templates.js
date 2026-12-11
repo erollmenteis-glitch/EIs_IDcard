@@ -9,6 +9,7 @@ import { cardPlates } from "./vehicles.js";
 // Text may contain {placeholders} that are filled from the record and settings.
 
 import { shapeOf, adjStyle, elementRadius } from "./photoshape.js";
+import { fontStack } from "./fonts.js";
 import { esc, fmtDate, qrSvg, CARD_W, CARD_H, guardianList } from "./cards.js";
 import { studies, studySummary } from "./departments.js";
 
@@ -33,18 +34,7 @@ export const PLACEHOLDERS = {
   common: ["schoolName", "schoolNameLocal", "address", "schoolPhone", "website", "contact", "academicYear", "signatory", "backText"],
 };
 
-export const FONTS = [
-  ["", "Default (Segoe UI / Arial)"],
-  ["Arial, Helvetica, sans-serif", "Arial"],
-  ["'Times New Roman', Times, serif", "Times New Roman"],
-  ["Georgia, serif", "Georgia"],
-  ["Verdana, sans-serif", "Verdana"],
-  ["Tahoma, sans-serif", "Tahoma"],
-  ["'Trebuchet MS', sans-serif", "Trebuchet MS"],
-  ["Impact, sans-serif", "Impact"],
-  ["'Courier New', monospace", "Courier New"],
-  ["'Khmer OS Battambang', 'Noto Sans Khmer', sans-serif", "Khmer (Battambang / Noto)"],
-];
+
 
 /* ---------------- placeholder values ---------------- */
 
@@ -132,7 +122,7 @@ function textStyle(e) {
     `text-align:${e.align || "left"}`,
     `align-items:${{ top: "flex-start", middle: "center", bottom: "flex-end" }[e.valign || "middle"]}`,
   ];
-  if (e.font) st.push(`font-family:"Card Khmer",${e.font}`);
+  if (e.font) st.push(`font-family:${fontStack(e.font).replace(/"/g, "'")}`);
   if (e.italic) st.push("font-style:italic");
   if (e.upper) st.push("text-transform:uppercase");
   if (+e.letterSpacing) st.push(`letter-spacing:${+e.letterSpacing}mm`);

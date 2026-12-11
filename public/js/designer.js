@@ -4,8 +4,9 @@ import { pairOf, pairContext } from "./family.js";
 import { esc } from "./cards.js";
 import { studentColor } from "./departments.js";
 import {
-  KINDS, tplKey, cardSize, PLACEHOLDERS, FONTS, renderTemplate, fitText, defaultTemplate, newId, buildVars,
+  KINDS, tplKey, cardSize, PLACEHOLDERS, renderTemplate, fitText, defaultTemplate, newId, buildVars,
 } from "./templates.js";
+import { fontList } from "./fonts.js";
 
 const $ = (s) => document.querySelector(s);
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -214,7 +215,7 @@ export function initDesigner(api) {
     if (kind === "color") return `<label>${label}<input type="color" data-k="${key}" value="${esc(v || "#000000")}"/></label>`;
     if (kind === "fill") return `<label>${label}<span class="row"><input type="color" data-k="${key}" value="${esc(v || "#ffffff")}" ${v ? "" : "disabled"}/>
       <label class="check"><input type="checkbox" data-nofill="1" ${v ? "" : "checked"}/> none</label></span></label>`;
-    if (kind === "font") return `<label>${label}<select data-k="${key}">${FONTS.map(([f, n]) => `<option value="${esc(f)}" ${f === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
+    if (kind === "font") return `<label>${label}<select data-k="${key}">${[...fontList(), ...(v && !fontList().some(([f]) => f === v) ? [[v, "Current font"]] : [])].map(([f, n]) => `<option value="${esc(f)}" ${f === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
     if (kind === "source") return `<label>${label}<select data-k="${key}">${[["", "This card's person"], ["parent1", "Parent 1 (parent card)"], ["parent2", "Parent 2 (parent card)"], ["father", "Father (parent card)"], ["mother", "Mother (parent card)"]]
       .map(([k, n]) => `<option value="${k}" ${k === (v || "") ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
     if (kind === "shape") return `<label>${label}<select data-k="${key}"><option value="">Box (use corner radius)</option>${Object.entries(SHAPES)

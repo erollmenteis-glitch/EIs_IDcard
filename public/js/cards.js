@@ -1,6 +1,7 @@
 import { cardPlates } from "./vehicles.js";
 import { shapeOf, adjStyle } from "./photoshape.js";
 import { studies, studySummary, studentColor } from "./departments.js";
+import { cardFontVars } from "./fonts.js";
 
 // Card rendering. Every card is drawn at true CR80 size (85.6 × 54 mm) so it
 // prints 1:1 on a HiTi card printer.
@@ -47,7 +48,7 @@ function header(s, label) {
 function shell(s, kind, side, inner, colorOverride) {
   const o = s.orientation === "landscape" ? "landscape" : "portrait";
   const color = colorOverride || (kind === "parent" ? s.parentColor || "#b45309" : s.studentColor || "#1d4ed8");
-  return `<div class="card card-${o} card-${kind} card-${side}" style="--c:${esc(color)}">${inner}</div>`;
+  return `<div class="card card-${o} card-${kind} card-${side}" style="--c:${esc(color)};${esc(cardFontVars(s))}">${inner}</div>`;
 }
 
 // Several values, one per line (e.g. plate numbers).

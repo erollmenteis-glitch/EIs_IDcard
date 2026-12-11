@@ -279,3 +279,9 @@ A parent can have several vehicles, each with a **type** (Car, Motorbike, …), 
 ## User manual
 
 The manual for school staff is at `public/manual/index.html`, with a Khmer version at `public/manual/km.html` (a link in the header switches language, and the choice is remembered) (in the app: **❓ Help** in the top bar, or **User manual** on the sign-in page). It uses the school's logo and colours, works on phones, and prints one section per page (**🖨 Print** → Save as PDF to share it). The screenshots in `public/manual/img/` use invented sample names.
+
+## Khmer language and fonts
+
+- **Language:** the **ខ្មែរ / English** button in the top bar (and on the sign-in page) switches the whole app. The choice is remembered on each computer, and the Help button opens the manual in the same language. Translations live in `public/js/i18n.js` (English text → Khmer); card designs and people's data are never translated.
+- **Khmer fonts:** `public/vendor/fonts/khmer/` bundles Moul, Moulpali, Koulen, Bokor, Dangrek, Siemreap, Battambang, Hanuman and Kantumruy Pro (SIL Open Font License). "Khmer OS Muol Light", "Khmer OS Muol", "Khmer OS Siemreap" and "Khmer OS Battambang" are used when installed on the computer, otherwise the bundled font of the same style.
+- **Settings → Khmer fonts:** fonts for the Khmer school name and Khmer names on the built-in cards, and **Upload font** (.ttf/.otf/.woff, up to 700 KB). Uploaded fonts are stored in the Firestore `fonts` collection (admins write, staff read) and appear in the Designer's font list.
